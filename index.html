@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070e37">
+  <meta name="description" content="点一下，落一盒。连续三次完美对齐，礼盒就会变宽！来挑战你和朋友的圣诞礼物塔纪录。">
+  <meta property="og:title" content="圣诞叠叠乐 · 一起叠到第 25 层！">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="点一下，落一盒。连续三次完美对齐能让礼盒变宽，你能叠到第几层？">
+  <meta property="og:image" content="https://cyoyo-geek.github.io/christmas-stack/art/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="圣诞老人的雪橇载着礼物飞过像素雪村">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>圣诞叠叠乐 · Christmas Stack</title>
+  <link rel="icon" href="./art/gift.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="./art/pixel.woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./sound.js"></script>
+  <script defer src="./weather.js"></script>
+  <script defer src="./tower.js"></script>
+  <script defer src="./game.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cup" viewBox="0 0 19 18">
+      <path fill="#713032" d="M4 1h11v1h4v5h-1v2h-2v1h-3v1h-2v3h3v1h1v3H4v-3h1v-1h3v-3H6v-1H3V9H1V7H0V2h4z"/>
+      <path fill="#ffae23" fill-rule="evenodd" d="M0 1h19v5h-1v2h-2v1H3V8H1V6H0zm2 2v3h1v1h13V6h1V3z"/>
+      <path fill="#f68b20" d="M4 0h11v8h-1v2h-2v1h-1v3h3v1h1v2H4v-2h1v-1h3v-3H7v-1H5V8H4z"/>
+      <path fill="#ffdb32" d="M4 0h10v7h-1v1h-1v1H7V8H5V6H4zm4 11h2v3H8zm-2 3h7v1H6zm-2 1h10v1H4z"/>
+      <path fill="#fff9b6" d="M4 0h11v1H4zm2 2h2v4H6zm1 4h2v1H7zM0 1h3v1H0zm16 0h3v1h-3zM6 14h4v1H6z"/>
+    </symbol>
+    <symbol id="volume" viewBox="0 0 16 16">
+      <path d="M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1zM10 5h1v1h1v4h-1v1h-1zm2-3h1v1h1v1h1v2h1v4h-1v2h-1v1h-1v1h-1v-2h1v-2h1V6h-1V4h-1z"/>
+    </symbol>
+    <symbol id="muted" viewBox="0 0 16 16">
+      <path d="M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1z"/>
+      <path fill="#ff6e69" d="M10 5h2v1h1v1h1V6h1V5h1v3h-1v1h1v2h-2v-1h-2v1h-2V9h1V8h-1z"/>
+    </symbol>
+    <symbol id="question" viewBox="0 0 16 16">
+      <path d="M5 1h6v1h2v1h1v4h-1v1h-2v1H9v2H6V8h1V7h2V6h2V4h-1V3H6v1H5v2H2V3h1V2h2zM6 12h3v3H6z"/>
+    </symbol>
+    <symbol id="bars" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM10 2h4v12h-4z"/></symbol>
+    <symbol id="play" viewBox="0 0 13 15"><path d="M0 0h2v1h2v1h2v1h2v1h1v1h2v1h2v3h-2v1H9v1H8v1H6v1H4v1H2v1H0z"/></symbol>
+    <symbol id="shine" viewBox="0 0 13 13"><path d="M6 0h1v3h1v1h1v1h1v1h3v1h-3v1H9v1H8v1H7v3H6v-3H5V9H4V8H3V7H0V6h3V5h1V4h1V3h1z"/></symbol>
+    <symbol id="star" viewBox="0 0 13 13"><path d="M6 0h1v2h1v2h5v1h-1v1h-1v1h-1v3h1v2H9v-1H7v-1H6v1H4v1H2v-2h1V7H2V6H1V5H0V4h5V2h1z"/></symbol>
+  </svg>
+  <main id="app" data-screen="home">
+    <div id="sky" aria-hidden="true">
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcset="./art/portrait.webp">
+        <img id="village" src="./art/village.webp" alt="" fetchpriority="high">
+      </picture>
+    </div>
+    <canvas id="weather" aria-hidden="true"></canvas>
+    <canvas id="game" tabindex="-1" role="button" aria-label="放下礼物，点一下或按空格键"></canvas>
+    <header>
+      <div id="best"><svg aria-hidden="true"><use href="#cup"/></svg><span>最高纪录</span><strong><b id="high">0</b> 层</strong></div>
+      <nav aria-label="游戏设置">
+        <button class="pixel square" id="audio" aria-label="关闭声音" aria-pressed="true"><svg aria-hidden="true"><use href="#volume"/></svg></button>
+        <button class="pixel square" id="help" aria-label="玩法说明"><svg aria-hidden="true"><use href="#question"/></svg></button>
+        <button class="pixel square" id="pause" aria-label="暂停游戏" hidden><svg aria-hidden="true"><use href="#bars"/></svg></button>
+      </nav>
+    </header>
+    <section id="home" aria-label="游戏主界面">
+      <div class="title">
+        <h1><img id="logo" src="./art/logo.webp" alt="圣诞叠叠乐" fetchpriority="high"></h1>
+        <div class="subtitle" aria-hidden="true"><svg><use href="#star"/></svg>CHRISTMAS STACK<svg><use href="#star"/></svg></div>
+      </div>
+      <div id="flight" aria-hidden="true">
+        <img id="sleigh" src="./art/sleigh.webp" alt="" fetchpriority="high">
+        <svg class="spark s1"><use href="#shine"/></svg><svg class="spark s2"><use href="#shine"/></svg>
+        <svg class="spark s3"><use href="#shine"/></svg><svg class="spark s4"><use href="#shine"/></svg>
+      </div>
+      <div class="actions">
+        <button class="pixel primary" id="start"><svg aria-hidden="true"><use href="#play"/></svg><span>开始游戏</span></button>
+        <p id="hint" class="outlined"><span class="desktop">点击屏幕 或按 <kbd>空格</kbd> 放下礼物</span><span class="touch">轻点屏幕，放下礼物</span></p>
+        <p id="invite" class="outlined" hidden></p>
+      </div>
+    </section>
+    <section id="hud" hidden aria-label="本局成绩">
+      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> 层</div>
+      <div id="stars" aria-label="连续完美 0 次"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
+      <p id="guide" class="outlined">对准烟囱，点击放下礼物</p>
+      <p id="pop" class="outlined" hidden></p>
+    </section>
+    <dialog id="dialog" aria-labelledby="heading">
+      <div class="panel">
+        <h2 id="heading"></h2>
+        <div id="rules" hidden>
+          <ol>
+            <li>点击或按空格键放下礼盒。</li>
+            <li>悬空部分会掉落，整个礼盒落空时游戏结束。</li>
+            <li>连续 <em>3</em> 次对齐，礼盒变宽！</li>
+          </ol>
+          <button class="pixel primary" id="gotit">知道了</button>
+        </div>
+        <div id="break" hidden>
+          <button class="pixel primary" id="resume"><svg aria-hidden="true"><use href="#play"/></svg>继续游戏</button>
+          <button class="pixel secondary" id="restart">重新开始</button>
+          <button class="link exit">返回首页</button>
+        </div>
+        <div id="result" hidden>
+          <p id="rank"></p>
+          <p id="total"><b id="points"></b> 层</p>
+          <div id="stats"><span>最高纪录 <b id="finalHigh"></b></span><span>最佳连击 <b id="combo"></b></span></div>
+          <p id="challenge" hidden></p>
+          <button class="pixel primary" id="again">再来一局</button>
+          <button class="pixel secondary" id="share">挑战好友</button>
+          <button class="link exit">返回首页</button>
+          <input readonly hidden id="shareLink" aria-label="长按复制挑战链接">
+          <p id="feedback" role="status"></p>
+        </div>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

@@ -1,0 +1,164 @@
+(() => {
+  'use strict';
+
+  // Original 6/8 music box tune in D. Each bar holds bass, two inner
+  // voices and six eighth notes. A zero lets the last bell ring out.
+  const score = [
+    [38, 57, 66,  74, 0, 78, 81, 0, 78],
+    [43, 59, 67,  79, 0,  0, 74, 0, 71],
+    [47, 62, 66,  73,74, 78, 76, 0, 74],
+    [45, 61, 64,  73, 0,  0,  0,69, 73],
+    [43, 59, 62,  74, 0, 79, 83, 0, 79],
+    [42, 57, 62,  81, 0,  0, 78, 0, 74],
+    [40, 59, 67,  71,74, 79, 78, 0, 76],
+    [45, 61, 64,  76, 0,  0,  0, 0, 69],
+    [38, 57, 66,  74, 0, 78, 81, 0, 78],
+    [43, 59, 67,  79,81, 83, 86, 0, 83],
+    [47, 62, 66,  81, 0, 78, 74, 0, 71],
+    [45, 61, 64,  76, 0,  0,  0, 0, 73],
+    [43, 59, 62,  74, 0, 76, 79, 0, 83],
+    [45, 61, 64,  81, 0,  0, 76,78, 76],
+    [38, 57, 66,  74, 0,  0,  0, 0,  0],
+    [45, 61, 64,   0, 0, 69, 73, 0, 76]
+  ];
+
+  let audio, bell, mix, music, timer, sleepTimer, next, beat = 0;
+  let scene = 'home', enabled = true, unlocked = false;
+  const hz = n => 440 * 2 ** ((n - 69) / 12);
+
+  function note(bus, wave, pitch, time, duration, level, slide) {
+    const voice = audio.createOscillator();
+    const gain = audio.createGain();
+    if (typeof wave === 'string') voice.type = wave;
+    else voice.setPeriodicWave(wave);
+    voice.frequency.setValueAtTime(hz(pitch), time);
+    if (slide != null) voice.frequency.exponentialRampToValueAtTime(hz(slide), time + duration * .86);
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(level, time + .007);
+    gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    voice.connect(gain).connect(bus);
+    voice.start(time);
+    voice.stop(time + duration);
+  }
+
+  function schedule() {
+    const play = scene === 'play';
+    const step = 20 / (play ? 108 : 90);
+    // Skip missed time if the tab or audio device stalled.
+    next = Math.max(next, audio.currentTime);
+    while (next < audio.currentTime + .16) {
+      const bar = score[Math.floor(beat / 6) % score.length];
+      const i = beat % 6;
+      const melody = bar[3 + i];
+      if (melody) {
+        note(music, bell, melody, next, .82, i % 3 ? .043 : .061);
+        if (i === 0) note(music, 'sine', melody + 12, next + .015, .27, .014);
+      }
+      if (i % 3 === 0) {
+        note(music, 'triangle', bar[0] + (i ? 7 : 0), next, step * 4, i ? .068 : .105);
+      } else {
+        const chordTone = bar[i % 3];
+        note(music, 'triangle', chordTone, next, step * 2.4, .04);
+        if (play && i === 5) note(music, bell, chordTone + 12, next, .18, .017);
+      }
+      next += step;
+      beat++;
+    }
+  }
+
+  function fade(bus) {
+    if (!bus) return;
+    bus.gain.setTargetAtTime(0, audio.currentTime, .008);
+    setTimeout(() => bus.disconnect(), 70);
+  }
+
+  function sync() {
+    clearTimeout(sleepTimer);
+    clearInterval(timer);
+    fade(music);
+    music = null;
+    if (!enabled || !unlocked || scene === 'pause' || document.hidden) {
+      fade(mix);
+      mix = null;
+      if (audio) sleepTimer = setTimeout(() => audio.suspend().catch(() => {}), 80);
+      return;
+    }
+    if (!audio) {
+      try {
+        audio = new (window.AudioContext || window.webkitAudioContext)();
+        bell = audio.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .24, .09, .17, 0, .045]));
+      } catch {
+        return; // Browsers without Web Audio can still play.
+      }
+    }
+    audio.resume().catch(() => {});
+    if (!mix) {
+      mix = audio.createGain();
+      mix.connect(audio.destination);
+    }
+    if (scene === 'end') return;
+    music = audio.createGain();
+    music.connect(mix);
+    next = audio.currentTime + .04;
+    schedule();
+    timer = setInterval(schedule, 90);
+  }
+
+  function fx(event, streak = 1) {
+    if (!mix) return;
+    const now = audio.currentTime;
+    const chime = (notes, gap, level, delay = 0) => {
+      notes.forEach((pitch, i) => note(mix, bell, pitch, now + delay + i * gap, .57, level));
+    };
+    switch (event) {
+      case 'tap':
+        note(mix, 'triangle', 76, now, .105, .12, 84);
+        break;
+      case 'drop':
+        note(mix, 'triangle', 74, now, .21, .10, 49);
+        break;
+      case 'land':
+        note(mix, 'sine', 57, now, .24, .23, 29);
+        note(mix, 'triangle', 68, now, .078, .10, 63);
+        break;
+      case 'perfect': {
+        const root = [74, 78, 81, 83, 86][Math.min(4, Math.max(0, streak - 1))];
+        chime([root, root + 7], .065, .128);
+        break;
+      }
+      case 'bonus':
+        chime([74, 78, 81, 86, 90], .075, .107, .09);
+        break;
+      case 'miss':
+        note(mix, 'triangle', 66, now, .31, .146, 59);
+        note(mix, 'triangle', 57, now + .16, .51, .16, 43);
+        break;
+      case 'record':
+        chime([74, 78, 81, 86], .098, .122, .19);
+        chime([74, 78, 81], .036, .075, .61);
+        break;
+    }
+  }
+
+  window.Bells = {
+    unlock() {
+      unlocked = true;
+      if (!enabled || scene === 'pause' || document.hidden) return;
+      if (!mix) sync();
+      else if (audio.state !== 'running') audio.resume().catch(() => {});
+    },
+    setEnabled(value) {
+      if (enabled === value) return;
+      enabled = value;
+      sync();
+    },
+    scene(value) {
+      if (scene === value) return;
+      if (scene !== 'pause' && value !== 'pause') beat = 0;
+      scene = value;
+      sync();
+    },
+    fx
+  };
+  document.addEventListener('visibilitychange', sync);
+})();
