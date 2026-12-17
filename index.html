@@ -20,6 +20,7 @@
   <script defer src="./sound.js"></script>
   <script defer src="./weather.js"></script>
   <script defer src="./tower.js"></script>
+  <script defer src="./leaderboard.js"></script>
   <script defer src="./game.js"></script>
 </head>
 <body>
@@ -56,7 +57,11 @@
     <canvas id="weather" aria-hidden="true"></canvas>
     <canvas id="game" tabindex="-1" role="button" aria-label="放下礼物，点一下或按空格键"></canvas>
     <header>
-      <div id="best"><svg aria-hidden="true"><use href="#cup"/></svg><span>最高纪录</span><strong><b id="high">0</b> 层</strong></div>
+      <div id="best">
+        <button class="pixel" id="openBoard" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#cup"/></svg>排行榜</button>
+        <svg id="bestCup" aria-hidden="true"><use href="#cup"/></svg>
+        <span>最高<span class="recordLabel">纪录</span></span><strong><b id="high">0</b> 层</strong>
+      </div>
       <nav aria-label="游戏设置">
         <button class="pixel square" id="audio" aria-label="关闭声音" aria-pressed="true"><svg aria-hidden="true"><use href="#volume"/></svg></button>
         <button class="pixel square" id="help" aria-label="玩法说明"><svg aria-hidden="true"><use href="#question"/></svg></button>
@@ -77,11 +82,20 @@
         <button class="pixel primary" id="start"><svg aria-hidden="true"><use href="#play"/></svg><span>开始游戏</span></button>
         <p id="hint" class="outlined"><span class="desktop">点击屏幕 或按 <kbd>空格</kbd> 放下礼物</span><span class="touch">轻点屏幕，放下礼物</span></p>
         <p id="invite" class="outlined" hidden></p>
+        <p id="dailyChallenge" class="outlined"></p>
       </div>
     </section>
     <section id="hud" hidden aria-label="本局成绩">
-      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> 层</div>
+      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> 层 <span id="pts">· 0 分</span></div>
       <div id="stars" aria-label="连续完美 0 次"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
+      <p id="shield" class="outlined" hidden>
+        <svg viewBox="0 0 18 18" aria-hidden="true">
+          <path fill="#ffda71" d="M2 0h2v3h2V1h2v4H6v2H4V5H2V4H0V2h2zm14 0h-2v3h-2V1h-2v4h2v2h2V5h2V4h2V2h-2z"/>
+          <path fill="#e8914e" d="M0 7h4V6h10v1h4v3h-3v5h-2v2H5v-2H3v-5H0z"/>
+          <path fill="#442039" d="M5 9h2v3H5zm6 0h2v3h-2z"/>
+          <path fill="#ffefae" d="M5 13h8v4H5z"/><path fill="#ff4145" d="M7 12h4v3H7z"/>
+        </svg>护航 ×1
+      </p>
       <p id="guide" class="outlined">对准烟囱，点击放下礼物</p>
       <p id="pop" class="outlined" hidden></p>
     </section>
@@ -91,8 +105,11 @@
         <div id="rules" hidden>
           <ol>
             <li>点击或按空格键放下礼盒。</li>
-            <li>悬空部分会掉落，整个礼盒落空时游戏结束。</li>
-            <li>连续 <em>3</em> 次对齐，礼盒变宽！</li>
+            <li>悬空部分会掉落。塔太窄时礼盒会减速，完全落空就结束。</li>
+            <li>落稳得 50 分，差一点对齐得 65 分，<em>完美</em>得 100 分。每满 <em>3 连</em>，礼盒加宽再奖 200 分！</li>
+            <li><em>金铃</em>完美算两连，<em>糖果</em>让下一盒变慢，<em>姜饼</em>让下一盒更容易对齐。</li>
+            <li>叠到 <em>8 层</em>且至少完美一次，驯鹿会接住一次落空的礼盒，让你重试。</li>
+            <li>每天都有新挑战。结算时以<em>随机昵称</em>参加全站得分榜。</li>
           </ol>
           <button class="pixel primary" id="gotit">知道了</button>
         </div>
@@ -103,15 +120,41 @@
         </div>
         <div id="result" hidden>
           <p id="rank"></p>
-          <p id="total"><b id="points"></b> 层</p>
+          <div id="totals">
+            <p id="total"><b id="points"></b> 层</p>
+            <div id="gradeRow"><span id="grade">D</span><span>精度 <b id="accuracy">0%</b></span></div>
+          </div>
+          <button id="resultBoard" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#cup"/></svg>
+            <span id="scoreline"><b id="finalScore">0</b> 分</span>
+            <span id="standing" aria-live="polite">全站排行榜</span>
+          </button>
           <div id="stats"><span>最高纪录 <b id="finalHigh"></b></span><span>最佳连击 <b id="combo"></b></span></div>
+          <p id="dailyResult"></p>
+          <p id="gap"></p>
           <p id="challenge" hidden></p>
-          <button class="pixel primary" id="again">再来一局</button>
+          <button class="pixel primary" id="again" autofocus>再来一局</button>
           <button class="pixel secondary" id="share">挑战好友</button>
           <button class="link exit">返回首页</button>
           <input readonly hidden id="shareLink" aria-label="长按复制挑战链接">
           <p id="feedback" role="status"></p>
         </div>
+      </div>
+    </dialog>
+    <dialog id="board" aria-labelledby="boardTitle">
+      <div class="panel">
+        <h2 id="boardTitle"><svg aria-hidden="true"><use href="#cup"/></svg>全站排行榜</h2>
+        <p id="boardInfo">按最高得分排名 · 前 100 名</p>
+        <div class="columns" aria-hidden="true"><span>排名</span><span>玩家</span><span>层数</span><span>得分</span></div>
+        <div id="boardList" tabindex="0" aria-label="排行榜成绩">
+          <ol id="boardRows"></ol>
+          <p id="boardMessage" role="status"></p>
+        </div>
+        <div id="boardFooter" aria-live="polite">
+          <p id="myStanding"></p>
+          <button id="retryBoard" hidden>重新连接</button>
+        </div>
+        <button class="pixel secondary" id="closeBoard" autofocus>返回首页</button>
       </div>
     </dialog>
   </main>

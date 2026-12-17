@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const source = new URL('./', import.meta.url);
 const game = join('dist', 'christmas-stack');
 mkdirSync(game, {recursive: true});
-for (const file of ['art', 'style.css', 'tower.js', 'sound.js', 'weather.js']) {
+for (const file of ['art', 'style.css', 'tower.js', 'sound.js', 'weather.js', 'leaderboard.js']) {
   cpSync(new URL(file, source), join(game, file), {recursive: true});
 }
 for (const file of ['index.html', 'game.js']) {

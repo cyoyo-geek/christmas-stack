@@ -10,7 +10,28 @@
   let best = validScore(read('best')), muted = read('muted') === '1';
   let mode, lastTime, frame, previousBest, popupTimer, starTimer;
   const sound = window.Bells;
+  const board = window.createBoard(read, save, () => sound.fx('tap'));
+  let reliefPending = false;
   const starEls = Array.from($('stars').children);
+  // Daily challenge: a deterministic goal per calendar day, plus a login streak.
+  const dayKey = (offset = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  const today = dayKey();
+  const seed = Number(today.replaceAll('-', ''));
+  const dailyPool = [
+    { metric: 'level', unit: ' 层', label: '叠高楼', target: 8 + seed % 7 },
+    { metric: 'combo', unit: ' 连', label: '稳如钟', target: 3 + seed % 4 },
+    { metric: 'acc', unit: '%', label: '神准手', target: 70 + seed % 4 * 5 }
+  ];
+  const daily = dailyPool[seed % dailyPool.length];
+  let dailyRec = {};
+  try { dailyRec = JSON.parse(read('daily')) || {}; } catch {}
+  function dailyStreak() {
+    return dailyRec.day === today || dailyRec.day === dayKey(-1) ? (dailyRec.streak || 0) : 0;
+  }
 
   function updateSound() {
     $('audio').querySelector('use').setAttribute('href', muted ? '#muted' : '#volume');
@@ -23,6 +44,7 @@
     mode = next;
     app.dataset.screen = next;
     $('help').hidden = next !== 'home';
+    $('openBoard').hidden = next !== 'home';
     $('pause').hidden = next === 'home';
     $('home').hidden = next !== 'home';
     $('hud').hidden = next === 'home';
@@ -63,6 +85,8 @@
     $('invite').hidden = !target;
     $('hint').hidden = !!target;
     $('invite').textContent = '好友叠了 ' + target + ' 层，你能超过吗？';
+    $('dailyChallenge').textContent = '今日挑战 · ' + daily.label + ' ' + daily.target + daily.unit +
+      (dailyRec.day === today ? ' ✓' : '') + (dailyStreak() > 1 ? ' ｜ 连续 ' + dailyStreak() + ' 天' : '');
     $('start').querySelector('span').textContent = target ? '接受挑战' : '开始游戏';
   }
   function start() {
@@ -70,8 +94,11 @@
     clearTimeout(popupTimer);
     clearTimeout(starTimer);
     $('guide').hidden = false;
+    $('shield').hidden = true;
+    reliefPending = false;
     $('pop').hidden = true;
     $('score').textContent = '0';
+    $('pts').textContent = '0 分';
     $('high').textContent = best;
     previousBest = best;
     marks(0);
@@ -98,9 +125,19 @@
     $('pop').hidden = false;
     popupTimer = setTimeout(() => { $('pop').hidden = true; }, 780);
   }
-  function onEvent(event) {
+  const stages = {5:'雪村奠基！', 10:'极光出现了！', 15:'穿过云层啦！', 20:'北极近在眼前！', 25:'圣诞快乐！'};
+  const giftCall = {gold:'金铃赐福！', candy:'糖果减速！', ginger:'姜饼稳如山！'};
+  function onEvent(event, kind = 'normal') {
     if (event === 'end') { result(); return; }
-    sound.fx(event, tower.streak);
+    sound.fx(event, tower.streak, kind);
+    if (event === 'rescue') { reliefPending = true; return; }
+    if (event === 'save') {
+      clearTimeout(starTimer);
+      marks(0);
+      $('shield').hidden = true;
+      popup('驯鹿接住啦！再试一次');
+      return;
+    }
     if (event === 'drop') { $('guide').hidden = true; return; }
     if (event === 'miss') { popup(''); return; }
     const level = tower.level;
@@ -110,22 +147,27 @@
       $('high').textContent = best;
     }
     $('score').textContent = level;
+    $('pts').textContent = tower.score + ' 分';
     altitude(level);
+    const earned = tower.shield && $('shield').hidden;
+    $('shield').hidden = !tower.shield;
+    const relief = reliefPending;
+    reliefPending = false;
     clearTimeout(starTimer);
-    if (event === 'bonus') {
-      marks(3);
-      starTimer = setTimeout(() => marks(0), 630);
-      popup(level % 25 === 0 ? '圣诞快乐！' :
-        lastWidthAtLimit() ? '完美 × ' + tower.streak : '完美三连！礼盒变宽');
-    } else {
-      marks(tower.streak % 3);
-      if (target && level === target + 1) popup('超过好友！');
-      else if (level === 10) popup('极光出现了！');
-      else if (level % 25 === 0) popup('圣诞快乐！');
-      else if (event === 'perfect') popup(tower.streak > 1 ? '完美 × ' + tower.streak : '完美！');
-      else if (level % 5 === 0) popup(level + ' 层！');
-      else popup('+1');
-    }
+    const bonus = event === 'bonus';
+    marks(bonus ? 3 : tower.streak % 3);
+    if (bonus) starTimer = setTimeout(() => marks(tower.streak % 3), 630);
+    if (level % 25 === 0) popup('圣诞快乐！');
+    else if (target && level === target + 1) popup('超过好友！');
+    else if (earned) popup('解锁驯鹿护航！');
+    else if (relief) popup('圣诞救援！放慢一点');
+    else if (bonus && !lastWidthAtLimit()) popup(kind === 'gold' ? '金铃连击！礼盒变宽' : '完美三连！礼盒变宽');
+    else if (giftCall[kind]) popup(giftCall[kind]);
+    else if (stages[level]) popup(stages[level]);
+    else if (event === 'near') popup('差一点！');
+    else if (event === 'perfect' || bonus) popup(tower.streak > 1 ? '完美 × ' + tower.streak : '完美！');
+    else if (level % 5 === 0) popup(level + ' 层！');
+    else popup('+1');
   }
   function lastWidthAtLimit() {
     const n = tower.boxes.length;
@@ -137,16 +179,38 @@
     const record = n > previousBest;
     if (record) sound.fx('record');
     $('points').textContent = n;
+    $('finalScore').textContent = tower.score;
     $('combo').textContent = tower.longest + ' 次';
     $('finalHigh').textContent = best + ' 层';
+    const acc = tower.accuracy();
+    const grade = acc >= .95 ? 'S' : acc >= .85 ? 'A' : acc >= .7 ? 'B' : acc >= .55 ? 'C' : 'D';
+    $('grade').textContent = grade;
+    $('accuracy').textContent = Math.round(acc * 100) + '%';
+    // Daily challenge: measure this run, then update the streak at most once per day.
+    const metric = { level: n, combo: tower.longest, acc: Math.round(acc * 100) }[daily.metric];
+    const cleared = metric >= daily.target;
+    let streak = dailyRec.streak || 0;
+    if (cleared && dailyRec.day !== today) {
+      streak = dailyRec.day === dayKey(-1) ? streak + 1 : 1;
+      dailyRec = { day: today, streak };
+      save('daily', JSON.stringify(dailyRec));
+    }
+    $('dailyResult').textContent = cleared
+      ? '今日挑战达成！连续 ' + streak + ' 天' :
+      '今日挑战 · ' + daily.label + ' ' + metric + ' / ' + daily.target + daily.unit;
     $('rank').textContent = n >= 25 ? '圣诞造梦师' : n >= 20 ? '北极塔尖守护者' :
       n >= 10 ? '极光建筑师' : n >= 5 ? '雪村包工头' : '见习小精灵';
+    $('gap').textContent = n === 0 && previousBest === 0 ? '' :
+      record ? '领先旧纪录 ' + (n - previousBest) + ' 层！' :
+      n === previousBest ? '追平最高纪录，再叠一层就超越了' :
+      '距离最高纪录还差 ' + (previousBest - n) + ' 层';
     $('challenge').hidden = !target;
     $('challenge').textContent = n > target ? '超过好友 ' + (n-target) + ' 层！' :
       n === target ? '打成平手，再叠一层就赢了！' : '再叠 ' + (target+1-n) + ' 层就能超过好友';
     $('feedback').textContent = '';
     $('shareLink').hidden = true;
     show('result', record ? '新纪录！' : '本局成绩');
+    board.finish({level:n, score:tower.score, combo:tower.longest, accuracy:Math.round(acc * 100)});
   }
 
   async function share() {
@@ -211,8 +275,14 @@
       return;
     }
     sound.unlock();
+    if ($('board').open) return;
     if (dialog.open) {
       if (mode === 'pause' && event.code === 'KeyP') resume();
+      else if (mode === 'end' && (event.code === 'Space' || event.code === 'Enter') &&
+        !event.target.closest('button')) {
+        event.preventDefault();
+        start();
+      }
       return;
     }
     if (event.code === 'Escape' || event.code === 'KeyP') {

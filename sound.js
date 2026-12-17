@@ -104,7 +104,7 @@
     timer = setInterval(schedule, 90);
   }
 
-  function fx(event, streak = 1) {
+  function fx(event, streak = 1, kind = 'normal') {
     if (!mix) return;
     const now = audio.currentTime;
     const chime = (notes, gap, level, delay = 0) => {
@@ -120,14 +120,36 @@
       case 'land':
         note(mix, 'sine', 57, now, .24, .23, 29);
         note(mix, 'triangle', 68, now, .078, .10, 63);
+        if (kind === 'gold') chime([86, 90], .06, .07, .06);
+        else if (kind === 'candy') {
+          note(mix, 'sine', 83, now + .05, .22, .09, 95);
+          note(mix, 'sine', 88, now + .12, .2, .07);
+        } else if (kind === 'ginger') {
+          note(mix, 'triangle', 69, now + .04, .14, .09, 76);
+          note(mix, 'triangle', 76, now + .13, .13, .07, 81);
+        }
         break;
       case 'perfect': {
         const root = [74, 78, 81, 83, 86][Math.min(4, Math.max(0, streak - 1))];
         chime([root, root + 7], .065, .128);
+        if (kind === 'gold') chime([88, 93], .055, .075, .13);
         break;
       }
       case 'bonus':
         chime([74, 78, 81, 86, 90], .075, .107, .09);
+        if (kind === 'gold') chime([93, 98], .05, .08, .46);
+        break;
+      case 'near':
+        note(mix, 'triangle', 72, now, .16, .10, 66);
+        note(mix, bell, 79, now + .07, .26, .055);
+        break;
+      case 'rescue':
+        chime([74, 79, 83, 88], .072, .11, .03);
+        break;
+      case 'save':
+        note(mix, 'triangle', 55, now, .32, .12, 81);
+        chime([78, 81, 86, 93], .09, .1, .22);
+        chime([90, 93], .08, .074, .74);
         break;
       case 'miss':
         note(mix, 'triangle', 66, now, .31, .146, 59);
