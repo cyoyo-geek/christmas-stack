@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="406" viewBox="0 0 780 406" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#fabe69"/>
+      <stop offset=".06" stop-color="#d88746"/>
+      <stop offset=".64" stop-color="#bd653a"/>
+      <stop offset=".96" stop-color="#ae5231"/>
+      <stop offset="1" stop-color="#8c3c25"/>
+    </linearGradient>
+    <pattern id="board" width="780" height="203" patternUnits="userSpaceOnUse">
+      <path fill="url(#wood)" d="M0 0h780v203H0z"/>
+      <g fill="none" stroke="#80361f" stroke-linecap="round" opacity=".29">
+        <path stroke-width="3" d="M0 5h780M0 68C90 64 170 70 246 56S476 74 541 71 688 73 780 68M0 177c100 2 154-20 312-14s330 21 468 14"/>
+        <path stroke-width="2" d="M0 17c102 0 180 1 257 5s151-7 237-5 149-2 286 0M0 38c126 0 126-11 240-7s205 10 340 3 128 5 200 4M0 126c160 0 248 16 343 3s168 10 227 3 105-7 210-6M0 149c90-5 151 2 268-4s142-3 233 4 166 3 279 0M0 190c193 0 258-17 355-9s268 12 425 9"/>
+        <path stroke-width="4" d="M80 106c49-4 64-28 122-20s104 27 179 23M38 114c135 3 106-19 163-16s37 28 122 21M420 97c76-5 102 3 163-11s111-8 134-3M376 42c82 17 148-5 223 4M87 45c16 3 36 2 55-1M53 154c37-3 124 3 179-4M558 142c25-4 68 0 108-2"/>
+        <path stroke-width="8" d="M169 110q28-9 48 0M478 82q20 1 37 0"/>
+      </g>
+      <path fill="none" stroke="#ffe599" stroke-width="3" opacity=".26" d="M0 9h780M0 74c132 3 199-22 302-14S639 86 780 74M0 132c33-2 118-1 165-11S359 155 522 126s173 8 258 6M0 184c168-4 228-23 386-14S627 185 780 184"/>
+    </pattern>
+  </defs>
+  <path fill="url(#board)" d="M0 0h780v203H0z"/>
+  <path fill="url(#board)" transform="rotate(180 390 304.5)" d="M0 203h780v203H0z"/>
+  <path fill="#742d22" opacity=".23" d="M0 203h780v203H0z"/>
+</svg>

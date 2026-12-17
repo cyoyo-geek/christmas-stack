@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>春联别沾墨</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script></head>
+<body data-tile="0"><main>
+<header><a href="../">‹ 回大厅</a><span class="brand">新春书案</span><nav><button id="sound" aria-pressed="true">音效 开</button><button id="pause" disabled>暂停</button></nav></header>
+<section class="heading"><div><p>岁朝 · 挥春</p><h1>春联别沾墨</h1></div><div class="stats"><span>本局 <b id="score">0</b></span><span>最好 <b id="best">0</b></span></div></section>
+<section class="scene" aria-label="写春联书案">
+<div class="window" aria-hidden="true"><i></i><i></i><i></i></div><div class="fortune" aria-hidden="true"><span>福</span></div>
+<div class="table" aria-hidden="true"></div><div class="table-edge" aria-hidden="true"></div>
+<div class="stone" aria-hidden="true"></div><div class="stamp" aria-hidden="true"></div>
+<div class="letters" id="letters">
+<button class="paper" type="button" aria-label="上联，春临宝地千秋盛"><span class="ribbon">上联</span><span class="verse" aria-hidden="true">春临宝地千秋盛</span></button>
+<button class="paper" type="button" aria-label="下联，福到家门万事兴"><span class="ribbon">下联</span><span class="verse" aria-hidden="true">福到家门万事兴</span></button>
+<div id="brush" aria-hidden="true"></div></div>
+<button id="cat" class="cat" aria-label="赶走橘猫" tabindex="-1"><span>!</span><img src="orange.svg" alt="" draggable="false"></button>
+<div class="notice" id="notice" role="status">墨已备好</div>
+<div class="overlay" id="overlay"><section class="card" aria-labelledby="title"><p>迎春纳福</p><h2 id="title">笔落春来</h2><p id="desc">按住纸面或 W 写春联，松手即可停笔。<br>橘猫扑来时点它或按空格，三枚爪印就得重写。</p><div class="actions"><button id="start">开写</button><button id="restart" hidden>重新开始</button></div></section></div>
+</section>
+<footer><span>按住纸面 / <kbd>W</kbd> 写字　·　点猫 / <kbd>空格</kbd> 驱赶</span><span>爪印 <b id="marks">0 / 3</b></span></footer>
+</main><script src="game.js"></script></body></html>

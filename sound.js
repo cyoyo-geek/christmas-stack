@@ -47,6 +47,14 @@
     // Skip missed time if the tab or audio device stalled.
     next = Math.max(next, audio.currentTime);
     while (next < audio.currentTime + .16) {
+      if (play && document.getElementById('app').dataset.night === 'true') {
+        const root = [38,38,34,33][Math.floor(beat/8)%4];
+        if (beat%4===0) note(music,'sine',root,next,1.75,.075,root-1);
+        if (beat%8===2) note(music,bell,root+31,next,1.95,.035);
+        next += .31;
+        beat++;
+        continue;
+      }
       const bar = score[Math.floor(beat / 6) % score.length];
       const i = beat % 6;
       const melody = bar[3 + i];
@@ -111,6 +119,13 @@
       notes.forEach((pitch, i) => note(mix, bell, pitch, now + delay + i * gap, .57, level));
     };
     switch (event) {
+      case 'heartbeat':
+        note(mix,'sine',40,now,.31,.16,27);
+        note(mix,'sine',37,now+.17,.24,.10,26);
+        break;
+      case 'thunder':
+        for (let i=0;i<6;i++) note(mix,'triangle',49-i*2,now+i*.054,.89,.056,23);
+        break;
       case 'tap':
         note(mix, 'triangle', 76, now, .105, .12, 84);
         break;

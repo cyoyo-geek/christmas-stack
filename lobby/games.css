@@ -1,0 +1,41 @@
+/* Use the same illustrated cover at the entry to the game and on its shelf. */
+.welcome::before {
+  content:""; display:block; width:100%; aspect-ratio:1.5;
+  background: url("./covers.webp") var(--tile-x) var(--tile-y)/200% 300% no-repeat;
+  position:absolute; left:0; top:0; z-index:-1;
+  mask-image:linear-gradient(#000 5%, #000c 45%, transparent 87%);
+}
+.welcome { position:relative; isolation:isolate; overflow:hidden; }
+@media(min-height:610px) {
+  .card.welcome,.modalcard.welcome,.overlay article.welcome{
+    width:min(94%,410px); padding-top:clamp(126px,22svh,202px);
+  }
+  .modalcard.welcome,.card.welcome{ box-shadow:0 14px 48px #1b0c236b; }
+  .card.welcome p:first-child,.welcome .seal,.welcome .eyebrow,.welcome .stamp{display:none}
+  .overlay .card.welcome h2,.modalcard.welcome h1,.overlay article.welcome h1{margin-top:0}
+  .stage .overlay .card.welcome { padding-top:clamp(98px,17svh,175px); padding-bottom:15px; }
+  #overlay:has(.welcome),#modal:has(.welcome){overflow-y:auto;align-items:safe center}
+  .welcome::before{mask-image:linear-gradient(#000 20%, #000 49%, transparent 78%)}
+  .stage .card.welcome::before{mask-image:linear-gradient(#000 9%, #000 36%,transparent 67%)}
+}
+@media(max-height:609px){.welcome::before{display:none}}
+.gpu-warning{position:fixed;z-index:10000;inset:0;display:grid;place-content:center;gap:20px;text-align:center;padding:26px;background:#121424;color:#fff;font:16px/1.6 system-ui,sans-serif}
+.gpu-warning a{color:#7bffe0}
+@media (orientation:landscape) and (max-height:530px) {
+  body:is([data-tile="0"],[data-tile="3"]) main {
+    display:grid; height:100dvh; grid-template-columns:clamp(162px,27vw,214px) 1fr;
+    gap:8px 14px; padding:8px 14px; grid-template-rows:auto 1fr auto;
+  }
+  body:is([data-tile="0"],[data-tile="3"]) :is(.scene,.stage) {grid-area:1/2/4/3; height:100%}
+  body:is([data-tile="0"],[data-tile="3"]) :is(header,.heading) {flex-direction:column;align-items:start;gap:7px;margin:0}
+  body:is([data-tile="0"],[data-tile="3"]) :is(header>span,.heading p,.card>p:first-child){display:none}
+  body:is([data-tile="0"],[data-tile="3"]) :is(footer,.stats){flex-wrap:wrap;font-size:12px;gap:5px}
+  body[data-tile="3"] .stats>div{min-width:42px}
+  body:is([data-tile="0"],[data-tile="3"]) :is(button,header a) {font-size:13px}
+  body:is([data-tile="0"],[data-tile="3"]) :is(h1,.card h2) {font-size:26px;margin:0}
+  body:is([data-tile="0"],[data-tile="3"]) .card{padding:12px}
+  body:is([data-tile="0"],[data-tile="3"]) .card p {font-size:13px;margin:7px 0;line-height:1.5}
+  body:is([data-tile="0"],[data-tile="3"]) .overlay{padding:7px; overflow-y:auto}
+  body[data-tile="0"] .letters{width:29%;gap:8px}
+  body[data-tile="0"] .verse{font-size:6.4dvh}
+}

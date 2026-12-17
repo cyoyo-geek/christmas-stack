@@ -270,3 +270,43 @@ dialog .pixel { min-height: 2.3em; font-size: 1.17em; width: 82%; margin: .62em 
   #danger { animation: none; }
   #pop { animation-duration: .68s; }
 }
+#app[data-night=true] header { justify-content:flex-end; }
+#app[data-night=true] #village { visibility:hidden; }
+#countdown { position:absolute; top:30%; width:100%; text-align:center; color:#ffafb7; font-size:clamp(15px,2.4vmin,22px); }
+#countdown[data-seconds="1"],#countdown[data-seconds="2"] { color:#ffdc4e; }
+#drift { position:absolute; bottom:max(14px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:110px; height:7px; background:#130e30; border:1px solid #a79ad2; }
+#drift i { position:absolute; width:11px; height:11px; top:-3px; left:50%; transform:translateX(-50%); background:#ffe26b; box-shadow:0 2px #210f2b; }
+#modeButtons { display:flex; justify-content:center; align-items:center; gap:clamp(12px,2vw,24px); }
+#modeButtons button { pointer-events:auto; margin:0; font-size:min(4.25vh,5.3vw,52px); width:8.1em; height:2.25em; }
+#nightStart { --face:linear-gradient(#5844ac 0 49%,#413088 49%); --line:#cebdff; --shine:#967ae0; --shade:#302260; --edge:.105em; --step:.15em; --depth:.14em; }
+#nightStart svg { width:.84em; height:.84em; color:#fff697; }
+#hub { position:absolute; bottom:max(14px,env(safe-area-inset-bottom)); left:max(20px,env(safe-area-inset-left)); padding:10px 13px; pointer-events:auto; text-decoration:none; font-size:clamp(16px,2.3vmin,24px); background:#111637a6; border:2px solid #9bacdca6; border-radius:9px; }
+#conditions,#material { position:absolute; left:50%; transform:translateX(-50%); text-align:center; white-space:nowrap; font-size:clamp(16px,2.45vmin,27px); }
+#conditions { top:18%; color:#a6ffdc; }
+#conditions[data-danger=true] { color:#ffa37f; }
+#material { top:22.7%; color:#ffe0a3; }
+#preview { position:absolute; top:max(18px,env(safe-area-inset-top)); left:var(--pad); text-align:center; font-size:clamp(15px,2.3vmin,24px); }
+#nextGift { width:clamp(60px,9vmin,108px); image-rendering:pixelated; display:block; margin-top:4px; }
+#rotate { position:absolute; pointer-events:auto; right:max(var(--pad), env(safe-area-inset-right)); bottom:max(6vh,env(safe-area-inset-bottom)); padding:0 1em; font-size:clamp(17px,2.8vmin,28px); height:2.6em; }
+#rotate:disabled { opacity:.5; }
+#app[data-night=true] #guide { top:31%; color:var(--gold); font-size:clamp(17px,2.8vmin,25px); }
+#heightResult { font-size:1.8em; color:var(--gold); margin:.35em 0; }
+#nightRecord { color:#c6edff; font-size:.9em; margin-bottom:1.35em; }
+#nightCause { color:#ffb796; }
+@media (max-aspect-ratio:4/5) {
+  #modeButtons { flex-direction:column; gap:1.45vh; }
+  #modeButtons button { font-size:min(7.1vw,4.2vh); width:8.6em; }
+  #modeButtons #nightStart { font-size:min(5.7vw,3.36vh); width:10.75em; }
+  #hint,#invite { margin-top:1.7vh; }
+  #hub { bottom:max(.8vh, env(safe-area-inset-bottom)); font-size:15px; padding:7px 11px; left:50%; transform:translateX(-50%); }
+  #conditions { top:21%; } #material { top:25%; }
+}
+@media (max-height:610px) and (max-aspect-ratio:4/5){
+  #modeButtons { flex-direction:row; gap:9px; }
+  #modeButtons button,#modeButtons #nightStart { width:8.2em; font-size:5.25vw; height:2.5em; }
+}
+@media (max-height:540px) and (orientation:landscape){
+  #conditions{ top:14%;font-size:14px } #material { top:19%;font-size:14px }
+  #hub{font-size:13px;left:9px;bottom:9px;padding:6px 8px}
+  #modeButtons button{font-size:5vh}
+}

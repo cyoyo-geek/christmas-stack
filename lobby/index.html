@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script>
+    if (location.hostname === 'cyoyo-geek.github.io') location.replace('https://cyoyo.cc/');
+    else if (location.pathname === '/' && new URLSearchParams(location.search).has('beat')) location.replace('/christmas-stack/'+location.search);
+  </script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CYoyo 游乐场 · 打开就能玩</title>
+  <meta name="theme-color" content="#0f1019">
+  <meta name="description" content="CYoyo 游乐场，玩圣诞叠叠乐、写春联、扫秋叶和更多原创中文小游戏。手机电脑都能玩。">
+  <link rel="icon" href="./lobby/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./lobby/site.css">
+  <script src="./lobby/site.js" defer></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.1 4.7c-2.2-2-5.8-1.9-8.1.8-2.3-2.7-5.9-2.8-8.1-.8C1.6 6.8 1 10 3.5 13.2L12 21l8.5-7.8c2.5-3.2 1.9-6.4-.4-8.5Z"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c1.6 0 3.2-1.4 4.6-3.3M14 9c1.1-1.8 2.2-3 4-3h3m-3-3 3 3-3 3"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7Q5 2 7.6 3.4l13 7.2q2.3 1.4 0 2.8l-13 7.2Q5 22 5 19.3Z"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  </svg>
+  <header><div class="wrap top">
+    <a class="brand" href="./" aria-label="CYoyo 游乐场首页"><img src="./lobby/mark.svg" alt=""><span>CY<span>OYO</span></span><b>游乐场</b></a>
+    <label><svg><use href="#search"/></svg><input type="search" maxlength="40" placeholder="搜游戏、玩法…" aria-label="搜索游戏"></label>
+    <button id="saved" aria-pressed="false"><svg><use href="#heart"/></svg>收藏 <span id="count">0</span></button>
+    <button class="mint" id="random"><svg><use href="#shuffle"/></svg>随机开玩</button>
+  </div></header>
+  <main class="wrap">
+    <section id="featured" aria-label="精选游戏">
+      <div id="art" aria-hidden="true"></div>
+      <div class="lead">
+        <div class="pick"><span>✦</span> 本期精选 <i></i><span id="number"></span></div>
+        <h1></h1><p id="summary"></p>
+        <div class="heroActions"><a id="launch" class="mint"><svg><use href="#play"/></svg>立即开玩</a>
+        <button id="like" class="circle" aria-label="收藏精选游戏"><svg><use href="#heart"/></svg></button></div>
+      </div>
+      <div class="arrows"><button class="circle" aria-label="上一款" id="prev"><svg><use href="#arrow"/></svg></button><button class="circle" aria-label="下一款" id="next"><svg><use href="#arrow"/></svg></button></div>
+    </section>
+    <section id="library" aria-labelledby="title">
+      <div class="bar"><h2 id="title"><svg><use href="#grid"/></svg>游戏库 <small></small></h2><nav aria-label="游戏分类"></nav></div>
+      <div id="games"></div>
+      <div id="empty" hidden><p></p><button id="reset" class="mint">查看全部游戏</button></div>
+    </section>
+  </main>
+  <footer class="wrap">CYoyo 游乐场 <span>·</span> 手机和电脑均可游玩</footer>
+</body>
+</html>

@@ -3,6 +3,8 @@
   const $ = id => document.getElementById(id);
   const app = $('app'), game = $('game'), dialog = $('dialog');
   const tower = new Tower(game, onEvent);
+  const balance = new BalanceStack(game, tower, onNight);
+  let night = false, drag = null;
   const read = key => { try { return localStorage.getItem('xmas.' + key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem('xmas.' + key, value); } catch {} };
   const validScore = n => /^\d{1,6}$/.test(n) ? Number(n) : 0;
@@ -44,6 +46,12 @@
   function scene(next) {
     mode = next;
     app.dataset.screen = next;
+    app.dataset.night = String(night);
+    $('balanceHUD').hidden = !night;
+    $('stars').hidden = night;
+    $('best').hidden = night;
+    $('unit').textContent = night ? '盒' : '层';
+    game.setAttribute('aria-label',night ? '拖动定位，松手投放，方向键移动，上键旋转，空格放下' : '放下礼物，点一下或按空格键');
     $('help').hidden = next !== 'home';
     $('openBoard').hidden = next !== 'home';
     $('pause').hidden = next === 'home';
@@ -60,14 +68,27 @@
   function tick(now) {
     const elapsed = Math.max(0, Math.min(.05, (now - lastTime) / 1000));
     lastTime = now;
-    tower.advance(elapsed);
+    if (night) {
+      balance.advance(elapsed);
+      const alarm = $('countdown');
+      const showTime = balance.deadline && balance.phase === 'aim';
+      alarm.hidden = !showTime;
+      if (showTime) {
+        const seconds = Math.ceil(balance.remaining);
+        if (alarm.dataset.seconds !== String(seconds)) {
+          alarm.dataset.seconds = seconds;
+          alarm.textContent = '影鹿松手倒计时 ' + seconds + ' 秒';
+        }
+      }
+      if (balance.level >= 2) $('drift').firstElementChild.style.left = (50 + balance.drift*2.25)+'%';
+    } else tower.advance(elapsed);
     // Pulse forecast: warns one block ahead, part of the readable tension wave.
-    const warn = tower.phase === 'swing' && tower.nextPulse > 0;
+    const warn = !night && tower.phase === 'swing' && tower.nextPulse > 0;
     if ($('forecast').hidden === warn) $('forecast').hidden = !warn;
     if (mode === 'play') frame = requestAnimationFrame(tick);
   }
   function show(which, heading) {
-    for (const id of ['rules', 'break', 'result']) $(id).hidden = which !== id;
+    for (const id of ['rules', 'break', 'result','nightResult']) $(id).hidden = which !== id;
     $('heading').textContent = heading;
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -92,6 +113,8 @@
   }
   function home() {
     dialog.close();
+    night = false;
+    window.setStorm(null);
     scene('home');
     altitude(0);
     $('high').textContent = best;
@@ -100,10 +123,13 @@
     $('invite').textContent = '好友叠了 ' + target + ' 层，你能超过吗？';
     $('dailyChallenge').textContent = '今日挑战 · ' + daily.label + ' ' + daily.target + daily.unit +
       (dailyRec.day === today ? ' ✓' : '') + (dailyStreak() > 1 ? ' ｜ 连续 ' + dailyStreak() + ' 天' : '');
-    $('start').querySelector('span').textContent = target ? '接受挑战' : '开始游戏';
+    $('start').querySelector('span').textContent = target ? '接受挑战' : '经典冲榜';
   }
-  function start() {
+  function start(isNight = false) {
     dialog.close();
+    night = isNight === true;
+    drag = null;
+    window.setStorm(null);
     clearTimeout(popupTimer);
     clearTimeout(starTimer);
     $('guide').hidden = false;
@@ -120,12 +146,51 @@
     altitude(0);
     $('danger').hidden = true;
     $('forecast').hidden = true;
-    tower.start();
+    $('guide').textContent = night ? '左右拖动，松手放下' : '对准烟囱，点击放下礼物';
+    if (night) {
+      $('pts').textContent='0 厘米';
+      balance.start();
+      updateNight();
+    } else tower.start();
     scene('play');
     sound.fx('tap');
   }
+  function updateNight() {
+    $('score').textContent = balance.level;
+    $('pts').textContent = balance.record + ' 厘米';
+    $('material').textContent = balance.aim.material.label;
+    $('drift').hidden = balance.level<2;
+    $('conditions').textContent = balance.weather.label;
+    $('conditions').dataset.danger = String(balance.weather.scary);
+    $('rotate').disabled = false;
+    window.setStorm(balance.weather);
+    altitude(Math.round(balance.record / 18));
+  }
+  function onNight(event) {
+    if (event === 'stack') {
+      sound.fx('perfect',balance.level%5);
+      updateNight();
+      if (balance.weather.scary) sound.fx('heartbeat');
+    } else if (event === 'drop') {
+      drag = null;
+      $('guide').hidden = true;
+      $('rotate').disabled = true;
+      sound.fx('drop');
+    } else if(event === 'end') {
+      scene('end');
+      const old = Number(read('nightBest')) || 0;
+      const high = Math.max(balance.record,old);
+      if (high > old) save('nightBest',high);
+      $('nightCause').textContent = balance.reason;
+      $('heightResult').textContent = balance.record + ' 厘米';
+      $('nightRecord').textContent = '落稳 ' + balance.level + ' 盒 · 本机最高 ' + high + ' 厘米';
+      show('nightResult',high>old?'平衡新纪录！':'惊魂平衡');
+    } else sound.fx(event==='turn'?'tap':event);
+  }
   function pause() {
     if (mode !== 'play') return;
+    drag = null;
+    balance.axis = 0;
     scene('pause');
     show('break', '游戏暂停');
   }
@@ -279,7 +344,10 @@
   }
 
   document.addEventListener('pointerdown', () => sound.unlock(), {capture:true});
-  $('start').onclick = $('again').onclick = $('restart').onclick = start;
+  $('start').onclick = $('again').onclick = $('toClassic').onclick = () => start(false);
+  $('nightStart').onclick = $('tryNight').onclick = () => start(true);
+  $('restart').onclick = () => start(night);
+  $('rotate').onclick = () => { if (night && mode==='play') balance.rotate(); game.focus({preventScroll:true}); };
   $('pause').onclick = pause;
   $('resume').onclick = resume;
   $('help').onclick = () => { sound.fx('tap'); show('rules', '玩法说明'); };
@@ -298,11 +366,25 @@
     if (mode === 'play' && event.isPrimary && event.button === 0) {
       event.preventDefault();
       game.focus({preventScroll:true});
-      tower.drop();
+      if (!night) tower.drop();
+      else if (balance.phase === 'aim') {
+        drag = event.pointerId;
+        game.setPointerCapture(drag);
+        balance.aimAt(event.clientX);
+      }
+    }
+  });
+  game.addEventListener('pointermove',e=>{ if (e.pointerId===drag) balance.aimAt(e.clientX); });
+  game.addEventListener('pointercancel',()=>{drag=null;});
+  game.addEventListener('pointerup',e=>{
+    if (mode==='play' && night && e.pointerId===drag) {
+      drag=null;
+      balance.aimAt(e.clientX);
+      balance.drop();
     }
   });
   game.addEventListener('click', event => {
-    if (mode === 'play' && event.detail === 0) tower.drop();
+    if (mode === 'play' && event.detail === 0) (night ? balance : tower).drop();
   });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
@@ -323,21 +405,26 @@
       else if (mode === 'end' && (event.code === 'Space' || event.code === 'Enter') &&
         !event.target.closest('button')) {
         event.preventDefault();
-        start();
+        start(night);
       }
       return;
     }
-    if (event.code === 'Escape' || event.code === 'KeyP') {
+    if (mode==='play' && night && ['ArrowLeft','ArrowRight','ArrowUp','KeyR'].includes(event.code)) {
+      event.preventDefault();
+      if(event.code==='ArrowUp'||event.code==='KeyR') balance.rotate();
+      else balance.axis=event.code==='ArrowLeft'?-1:1;
+    } else if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
       pause();
     } else if (event.code === 'Space' || event.code === 'Enter') {
-      if (event.target.closest('button')) return;
+      if (event.target.closest('button,a')) return;
       event.preventDefault();
-      if (mode === 'play') tower.drop();
+      if (mode === 'play') (night ? balance : tower).drop();
       else if (mode === 'home') start();
     }
   });
-  window.addEventListener('resize', () => tower.resize());
+  window.addEventListener('keyup',e=>{ if (e.code==='ArrowLeft'||e.code==='ArrowRight') balance.axis=0; });
+  window.addEventListener('resize', () => { tower.resize(); if (night) balance.paint(); });
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   updateSound();

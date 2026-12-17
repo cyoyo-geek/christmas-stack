@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8cd89">
+  <meta name="description" content="粉笔精灵又在捣蛋啦！在国风学堂里左右闪避，三次擦边赢护盾。">
+  <title>课间大闪避</title>
+  <link rel="icon" href='data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><text y="83" font-size="88">✏️</text></svg>'>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.js"></script>
+<link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script></head>
+<body data-webgl>
+  <svg xmlns="http://www.w3.org/2000/svg" id="defs" aria-hidden="true">
+    <symbol id="back" viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M7 16h19"/></symbol>
+    <symbol id="vol" viewBox="0 0 32 32"><path d="M4 12v8h6l7 6V6l-7 6z" fill="currentColor"/><path d="M22 11q5 5 0 10m4-14q9 9 0 18"/></symbol>
+    <symbol id="mute" viewBox="0 0 32 32"><path d="M4 12v8h6l7 6V6l-7 6z" fill="currentColor"/><path d="M22 13l7 7m0-7-7 7"/></symbol>
+    <symbol id="info" viewBox="0 0 32 32"><path d="M9 10c1-9 16-8 14 1-1 4-7 4-7 8M16 25v1" stroke-width="5"/></symbol>
+    <symbol id="hold" viewBox="0 0 32 32"><path d="M11 7v18m10-18v18" stroke-width="6"/></symbol>
+    <symbol id="cross" viewBox="0 0 32 32"><path d="m8 8 16 16m0-16L8 24"/></symbol>
+    <symbol id="crown" viewBox="0 0 36 32"><path d="M6 24 3 8l10 6 5-11 6 11 9-6-3 16Z" fill="#ffbc28" stroke-width="2.5"/><path d="M8 28h20" stroke-width="3"/><circle cx="18" cy="18" r="2.5" fill="#fff9d5" stroke="none"/></symbol>
+    <symbol id="play" viewBox="0 0 32 32"><path d="M8 5v22l19-11Z" fill="currentColor"/></symbol>
+  </svg>
+  <main>
+    <canvas id="stage" aria-label="课间大闪避。左右移动躲开粉笔预警圈，擦边三次获得护盾。" tabindex="-1"></canvas>
+    <div id="bar">
+      <a href="../" class="round" aria-label="返回大厅" title="返回大厅"><svg><use href="#back"/></svg></a>
+      <div class="best"><svg><use href="#crown"/></svg><span>最高分</span><b id="best">0</b></div>
+      <button id="sound" class="round" aria-label="关闭声音" aria-pressed="true"><svg><use href="#vol"/></svg></button>
+      <button id="help" class="round" aria-label="玩法说明"><svg><use href="#info"/></svg></button>
+      <button id="pause" class="round" aria-label="暂停游戏" hidden><svg><use href="#hold"/></svg></button>
+    </div>
+    <div id="intro">
+      <h1>课间大闪避</h1>
+      <button id="start" class="play"><svg><use href="#play"/></svg>开始闪避</button>
+      <div class="tips"><span>移动鼠标或按 <kbd>←</kbd> <kbd>→</kbd> 键</span><span>按住屏幕，左右滑动</span></div>
+    </div>
+    <div id="hud" hidden><div><span>得分</span> <b id="score">0</b></div><div id="hearts" aria-label="生命"></div><div><span>护盾</span> <b id="charge">◇ ◇ ◇</b></div></div><div id="live" aria-live="polite"></div>
+    <dialog id="sheet" aria-labelledby="headline">
+      <div class="paper">
+        <button class="round" id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+        <h2 id="headline"></h2>
+        <section id="rules">
+          <p>左右移动，躲开地上的<b>红色预警圈</b>。被粉笔砸到会掉一颗心。</p>
+          <p>躲过一支得 <b>10 分</b>，贴着圈边闪开得 <b>30 分</b>。擦边三次，护盾帮你挡一次！</p>
+          <p class="tips"><span>鼠标移动或方向键闪避，空格暂停</span><span>手指按住屏幕左右滑动</span></p>
+          <button class="play" id="ok">知道啦</button>
+        </section>
+        <section id="pausePanel" hidden>
+          <p class="stats">当前得分 <b id="current">0</b></p>
+          <button id="resume" class="play"><svg><use href="#play"/></svg>继续游戏</button>
+          <button class="text" id="restart">重新开始</button>
+        </section>
+        <section id="ending" hidden>
+          <p id="rank"></p>
+          <strong id="result">0</strong> 分
+          <p class="stats">擦边 <b id="grazes">0</b> 次 · 最高分 <b id="record">0</b></p>
+          <button id="again" class="play"><svg><use href="#play"/></svg>再来一次</button>
+        </section>
+        <a class="text" id="quit" href="../">返回大厅</a>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

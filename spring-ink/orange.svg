@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 309">
+ <defs>
+  <linearGradient id="fur" x2=".15" y2="1"><stop stop-color="#ffcf6a"/><stop offset=".54" stop-color="#ff992e"/><stop offset="1" stop-color="#e96221"/></linearGradient>
+  <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fffce8"/><stop offset="1" stop-color="#ffdc9f"/></linearGradient>
+  <linearGradient id="gold" x2=".5" y2="1"><stop stop-color="#fff59b"/><stop offset=".45" stop-color="#ffc940"/><stop offset="1" stop-color="#e5751e"/></linearGradient>
+  <g id="eye">
+    <ellipse rx="24" ry="31" fill="#fff6df" stroke-width="4"/>
+    <ellipse cx="3" cy="-1" rx="19" ry="29" fill="#321c1d" stroke="none"/>
+    <ellipse fill="#a6562c" cx="2" cy="19" rx="11" ry="6" stroke="none"/>
+    <circle cx="-4" cy="-11" r="8" fill="white" stroke="none"/>
+    <path d="m10 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff4ba" stroke="none"/>
+  </g>
+  <style>
+    .eyes{transform-origin:160px 132px;animation:blink 5.4s ease-in-out infinite}
+    @keyframes blink{0%,57%,61%,100%{transform:scaleY(1)}59%{transform:scaleY(.05)}}
+    .wave{transform-origin:274px 268px;animation:w 2.5s ease-in-out infinite}
+    @keyframes w{0%,40%,72%,100%{transform:rotate(2deg)}50%,65%{transform:rotate(-6deg)}58%{transform:rotate(4deg)}}
+    @media(prefers-reduced-motion:reduce){.wave,.eyes{animation:none}}
+  </style>
+ </defs>
+ <g stroke="#55231b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="url(#fur)" d="M68 269q8-94 87-94t104 94z"/>
+  <path stroke="none" fill="#fff1cf" d="M110 266q17-81 50-77t49 77"/>
+  <path fill="#b31826" d="M79 185q43 18 128 9l34-10-5 28q-89 39-160-3z"/>
+  <path stroke="#ff6544" stroke-width="5" fill="none" d="M92 196q78 30 142 0"/>
+  <g transform="translate(154 235)">
+    <circle fill="url(#gold)" r="23" stroke-width="4"/>
+    <path stroke-width="4" d="M-21-4h42M0 23V9"/>
+    <path d="M-20-2h40" stroke="#ffec80" stroke-width="4"/>
+    <circle r="5" cy="8" fill="#582921" stroke="none"/>
+  </g>
+  <!-- A single rounded silhouette joins the ears and the cheeks. -->
+  <path fill="url(#fur)" d="M42 113Q29 57 40 19q4-18 22-12 38 10 69 41 30-8 60-2 33-31 73-33 15 0 16 20 7 38-9 80l9 16-9 2 14 17-10 1q-4 50-97 62-75 6-116-22-24-15-26-39l-11-4 12-13-9-5z"/>
+  <path fill="#ff8b74" stroke="#b84a28" stroke-width="4" d="M59 84Q47 47 54 24q20 2 46 29-24 6-41 31ZM218 54q22-20 46-23 6 24-5 51-12-19-41-28Z"/>
+  <path fill="#fff0c6" stroke="none" d="m54 63 12 4-4-14 17 8-22 24zm185-7 13-8-2 12 13-1-8 19z"/>
+  <path fill="#cb5421" stroke="none" d="M124 52q8 20 25 26 1-17-6-30zm31-6q-2 21 10 35 10-18 11-35zm35 2q-12 13-13 30 15-3 30-26zM43 108q17 1 32 14-15 6-35-1zm-4 18q16-2 30 10l-26 6zm234-15q-20 0-29 12 13 5 27-1zm-4 18q-13-1-21 10l26 5z"/>
+  <path fill="url(#cream)" stroke="none" d="M38 144q40-6 64 4 36 13 55-23 22 36 57 24 34-12 61 0-11 56-101 59-122 5-136-64Z"/>
+  <path d="M87 88q8-9 17-9M206 80q10-1 17 8" fill="none" stroke-width="5"/>
+  <g class="eyes"><use href="#eye" x="102" y="124"/><use href="#eye" x="209" y="124"/></g>
+  <g fill="#ff8c73" stroke="none"><ellipse cx="76" cy="155" rx="18" ry="9"/><ellipse cx="235" cy="155" rx="18" ry="9"/></g>
+  <path d="m67 155 4-4m4 5 4-5m4 5 3-4m141 3 4-4m4 5 4-5m4 5 3-4" fill="none" stroke="#bb462d" stroke-width="2.4"/>
+  <path d="M139 164q3 23 16 23t18-23z" fill="#a63227" stroke-width="4"/>
+  <path d="M146 177q11-8 19 0-7 14-19 0Z" fill="#ff8d83" stroke="none"/>
+  <path fill="#fff5d8" stroke-width="4" d="M132 155q9 16 23 2 19 15 25-3"/>
+  <path fill="#dd664d" stroke-width="3.5" d="M146 145q10-4 20 0-1 8-11 10-9-3-9-10z"/>
+  <path d="m59 161-37 4m40 5-31 14m219-23 33 4m-37 5 31 14" fill="none" stroke-width="3.5"/>
+  <path fill="#2c2022" stroke="none" d="M188 167q5-8 14-2l9 7q2 6-3 6l-9-6q-11 2-11-5zm32 11q8 0 3 7-10 2-3-7z"/>
+  <!-- An ink-stained raised paw. -->
+  <g class="wave">
+   <path fill="url(#fur)" d="M222 259q37-65 56-66l54 13q-7 43-45 69z"/>
+   <path d="m266 248 22 15m-9-36 30 14" stroke="#c45524" stroke-width="10"/>
+   <path fill="url(#cream)" d="M269 219q-25-15-11-37 5-7 14-8-3-24 17-28 13-3 20 8 17-14 29 0 9 9 5 19 16 6 11 24-3 10-10 14-2 19-19 25-28 10-56-17Z"/>
+   <g fill="#462625" stroke="none">
+    <ellipse cx="276" cy="192" rx="8" ry="10" transform="rotate(-25 276 192)"/>
+    <ellipse cx="292" cy="168" rx="9" ry="11"/>
+    <ellipse cx="322" cy="168" rx="9" ry="11" transform="rotate(15 322 168)"/>
+    <ellipse cx="340" cy="191" rx="8" ry="10"/>
+    <path d="M289 201q11-25 24-13l12 14q5 16-9 15l-9-3q-30 8-18-13Z"/>
+    <path d="M308 208q-2 10 3 18t-4 10q-10 0-5-9l2-20Z"/>
+   </g>
+   <path d="M290 165q0-3 4-3m23 33-6-5" fill="none" stroke-width="3" stroke="#a77a68"/>
+  </g>
+  <g transform="rotate(-8 79 258)">
+   <path fill="url(#fur)" d="M46 259q-6-42 35-43 34 0 38 45z"/>
+   <path fill="url(#cream)" d="M37 266q-2-24 24-29 37-8 56 11 16 18-2 36-9 6-20 3-16 14-33 3-20 3-25-24z"/>
+   <path d="M60 287q-6-11-1-20m36 19q-7-8-3-20" fill="none" stroke-width="4"/>
+  </g>
+ </g>
+</svg>

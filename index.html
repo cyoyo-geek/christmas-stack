@@ -20,6 +20,8 @@
   <script defer src="./sound.js"></script>
   <script defer src="./weather.js"></script>
   <script defer src="./tower.js"></script>
+  <script defer src="./vendor/matter.min.js"></script>
+  <script defer src="./balance.js"></script>
   <script defer src="./leaderboard.js"></script>
   <script defer src="./game.js"></script>
 </head>
@@ -69,6 +71,7 @@
       </nav>
     </header>
     <section id="home" aria-label="游戏主界面">
+      <a href="./lobby/" id="hub" class="outlined">‹ 游戏大厅</a>
       <div class="title">
         <h1><img id="logo" src="./art/logo.webp" alt="圣诞叠叠乐" fetchpriority="high"></h1>
         <div class="subtitle" aria-hidden="true"><svg><use href="#star"/></svg>CHRISTMAS STACK<svg><use href="#star"/></svg></div>
@@ -79,14 +82,17 @@
         <svg class="spark s3"><use href="#shine"/></svg><svg class="spark s4"><use href="#shine"/></svg>
       </div>
       <div class="actions">
-        <button class="pixel primary" id="start"><svg aria-hidden="true"><use href="#play"/></svg><span>开始游戏</span></button>
+        <div id="modeButtons">
+          <button class="pixel primary" id="start"><svg aria-hidden="true"><use href="#play"/></svg><span>开始游戏</span></button>
+          <button class="pixel secondary" id="nightStart"><svg aria-hidden="true"><use href="#shine"/></svg>惊魂平衡</button>
+        </div>
         <p id="hint" class="outlined"><span class="desktop">点击屏幕 或按 <kbd>空格</kbd> 放下礼物</span><span class="touch">轻点屏幕，放下礼物</span></p>
         <p id="invite" class="outlined" hidden></p>
         <p id="dailyChallenge" class="outlined"></p>
       </div>
     </section>
     <section id="hud" hidden aria-label="本局成绩">
-      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> 层 <span id="pts">· 0 分</span><span id="danger" hidden></span></div>
+      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> <span id="unit">层</span> <span id="pts">· 0 分</span><span id="danger" hidden></span></div>
       <div id="stars" aria-label="连续完美 0 次"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
       <p id="shield" class="outlined" hidden>
         <svg viewBox="0 0 18 18" aria-hidden="true">
@@ -99,12 +105,21 @@
       <p id="guide" class="outlined">对准烟囱，点击放下礼物</p>
       <p id="forecast" class="outlined" hidden>下一盒加速！</p>
       <p id="pop" class="outlined" hidden></p>
+      <div id="balanceHUD" hidden>
+        <div id="preview" class="outlined">下一盒<canvas id="nextGift" width="120" height="76"></canvas></div>
+        <p id="conditions" class="outlined"></p>
+        <p id="material" class="outlined"></p>
+        <p id="countdown" class="outlined" hidden></p>
+        <div id="drift" hidden aria-label="底座位置"><i></i></div>
+        <button id="rotate" class="pixel secondary">↻ 旋转</button>
+      </div>
     </section>
     <dialog id="dialog" aria-labelledby="heading">
       <div class="panel">
         <h2 id="heading"></h2>
         <div id="rules" hidden>
           <ol>
+            <li><em>惊魂平衡</em>左右拖动，松手放下。键盘用左右键移动，上键旋转，空格放下。暴雪和雷暴里，计时结束时影鹿会替你松手。按落稳的高度单独计本机纪录。</li>
             <li>点击或按空格键放下礼盒。</li>
             <li>悬空部分会掉落，塔顶<em>金线</em>标出完美对齐范围。塔太窄会<em>摇晃告警</em>并减速，完全落空就结束。</li>
             <li>落稳得 50 分，差一点对齐得 65 分，<em>完美</em>得 100 分。每满 <em>3 连</em>，礼盒加宽再奖 200 分！</li>
@@ -118,6 +133,14 @@
         <div id="break" hidden>
           <button class="pixel primary" id="resume"><svg aria-hidden="true"><use href="#play"/></svg>继续游戏</button>
           <button class="pixel secondary" id="restart">重新开始</button>
+          <button class="link exit">返回首页</button>
+        </div>
+        <div id="nightResult" hidden>
+          <p id="nightCause"></p>
+          <p id="heightResult"></p>
+          <p id="nightRecord"></p>
+          <button class="pixel primary" id="tryNight" autofocus>再闯一次</button>
+          <button class="pixel secondary" id="toClassic">经典冲榜</button>
           <button class="link exit">返回首页</button>
         </div>
         <div id="result" hidden>

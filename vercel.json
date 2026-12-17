@@ -6,6 +6,7 @@
   "redirects": [
     {
       "source": "/",
+      "has": [{ "type": "query", "key": "beat" }],
       "destination": "/christmas-stack/",
       "permanent": false
     }
