@@ -139,6 +139,10 @@
         chime([74, 78, 81, 86, 90], .075, .107, .09);
         if (kind === 'gold') chime([93, 98], .05, .08, .46);
         break;
+      case 'streak':
+        chime([74, 78, 81, 86, 90, 93], .07, .112, .07);
+        chime([86, 93], .045, .08, .52);
+        break;
       case 'near':
         note(mix, 'triangle', 72, now, .16, .10, 66);
         note(mix, bell, 79, now + .07, .26, .055);
@@ -155,6 +159,21 @@
         note(mix, 'triangle', 66, now, .31, .146, 59);
         note(mix, 'triangle', 57, now + .16, .51, .16, 43);
         break;
+      case 'collapse': {
+        // Collapse grade rides the streak slot: 1 light, 2 tumble, 3 avalanche.
+        const tier = Math.max(1, Math.min(3, streak));
+        note(mix, 'triangle', 55, now, .34, .13, 36);
+        if (tier >= 2) {
+          for (let i = 0; i < 3; i++)
+            note(mix, 'triangle', 62 - i * 4, now + .09 + i * .075, .22, .1, 44 - i * 5);
+        }
+        if (tier === 3) {
+          note(mix, 'sine', 33, now + .06, .72, .17, 24);
+          for (let i = 0; i < 4; i++)
+            note(mix, bell, 78 - i * 3, now + .18 + i * .09, .3, .07, 70 - i * 6);
+        }
+        break;
+      }
       case 'record':
         chime([74, 78, 81, 86], .098, .122, .19);
         chime([74, 78, 81], .036, .075, .61);

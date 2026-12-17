@@ -86,7 +86,7 @@
       </div>
     </section>
     <section id="hud" hidden aria-label="本局成绩">
-      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> 层 <span id="pts">· 0 分</span></div>
+      <div id="counter" class="outlined" aria-live="polite"><b id="score">0</b> 层 <span id="pts">· 0 分</span><span id="danger" hidden></span></div>
       <div id="stars" aria-label="连续完美 0 次"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
       <p id="shield" class="outlined" hidden>
         <svg viewBox="0 0 18 18" aria-hidden="true">
@@ -97,6 +97,7 @@
         </svg>护航 ×1
       </p>
       <p id="guide" class="outlined">对准烟囱，点击放下礼物</p>
+      <p id="forecast" class="outlined" hidden>下一盒加速！</p>
       <p id="pop" class="outlined" hidden></p>
     </section>
     <dialog id="dialog" aria-labelledby="heading">
@@ -105,9 +106,10 @@
         <div id="rules" hidden>
           <ol>
             <li>点击或按空格键放下礼盒。</li>
-            <li>悬空部分会掉落。塔太窄时礼盒会减速，完全落空就结束。</li>
+            <li>悬空部分会掉落，塔顶<em>金线</em>标出完美对齐范围。塔太窄会<em>摇晃告警</em>并减速，完全落空就结束。</li>
             <li>落稳得 50 分，差一点对齐得 65 分，<em>完美</em>得 100 分。每满 <em>3 连</em>，礼盒加宽再奖 200 分！</li>
             <li><em>金铃</em>完美算两连，<em>糖果</em>让下一盒变慢，<em>姜饼</em>让下一盒更容易对齐。</li>
+            <li>每 4 盒会有一次<em>加速</em>，塔顶闪光提示，下一盒加速会提前预警。</li>
             <li>叠到 <em>8 层</em>且至少完美一次，驯鹿会接住一次落空的礼盒，让你重试。</li>
             <li>每天都有新挑战。结算时以<em>随机昵称</em>参加全站得分榜。</li>
           </ol>
@@ -120,6 +122,7 @@
         </div>
         <div id="result" hidden>
           <p id="rank"></p>
+          <p id="fallout" class="outlined" hidden></p>
           <div id="totals">
             <p id="total"><b id="points"></b> 层</p>
             <div id="gradeRow"><span id="grade">D</span><span>精度 <b id="accuracy">0%</b></span></div>
@@ -129,7 +132,7 @@
             <span id="scoreline"><b id="finalScore">0</b> 分</span>
             <span id="standing" aria-live="polite">全站排行榜</span>
           </button>
-          <div id="stats"><span>最高纪录 <b id="finalHigh"></b></span><span>最佳连击 <b id="combo"></b></span></div>
+          <div id="stats"><span>最高纪录 <b id="finalHigh"></b></span><span>最佳连击 <b id="combo"></b></span><span>个人最高分 <b id="bestScore">0</b></span></div>
           <p id="dailyResult"></p>
           <p id="gap"></p>
           <p id="challenge" hidden></p>

@@ -8,7 +8,8 @@
   const validScore = n => /^\d{1,6}$/.test(n) ? Number(n) : 0;
   const target = validScore(new URLSearchParams(location.search).get('beat'));
   let best = validScore(read('best')), muted = read('muted') === '1';
-  let mode, lastTime, frame, previousBest, popupTimer, starTimer;
+  let bestScore = validScore(read('bestScore'));
+  let mode, lastTime, frame, previousBest, previousBestScore, popupTimer, starTimer, lastFall;
   const sound = window.Bells;
   const board = window.createBoard(read, save, () => sound.fx('tap'));
   let reliefPending = false;
@@ -60,6 +61,9 @@
     const elapsed = Math.max(0, Math.min(.05, (now - lastTime) / 1000));
     lastTime = now;
     tower.advance(elapsed);
+    // Pulse forecast: warns one block ahead, part of the readable tension wave.
+    const warn = tower.phase === 'swing' && tower.nextPulse > 0;
+    if ($('forecast').hidden === warn) $('forecast').hidden = !warn;
     if (mode === 'play') frame = requestAnimationFrame(tick);
   }
   function show(which, heading) {
@@ -76,6 +80,15 @@
     window.setAltitude(level);
     const distance = Math.min(1, Math.max(0, level - 3) * .049);
     $('village').style.transform = 'translateY(' + (distance * 100) + '%)';
+  }
+  // Danger badge mirrors tower width tier. Pure HUD readout, never feeds back.
+  function syncDanger() {
+    const tier = tower.dangerLevel(), el = $('danger');
+    el.hidden = tier === 0;
+    if (tier) {
+      el.dataset.level = tier;
+      el.textContent = tier === 2 ? '危险' : '摇晃';
+    }
   }
   function home() {
     dialog.close();
@@ -101,8 +114,12 @@
     $('pts').textContent = '0 分';
     $('high').textContent = best;
     previousBest = best;
+    previousBestScore = bestScore;
+    lastFall = 0;
     marks(0);
     altitude(0);
+    $('danger').hidden = true;
+    $('forecast').hidden = true;
     tower.start();
     scene('play');
     sound.fx('tap');
@@ -139,7 +156,14 @@
       return;
     }
     if (event === 'drop') { $('guide').hidden = true; return; }
-    if (event === 'miss') { popup(''); return; }
+    if (event === 'miss') {
+      // Cosmetic topple: grade the fall, play its tiered crash, then let
+      // the existing miss timer carry on to 'over' -> end. No state change.
+      lastFall = tower.collapse();
+      sound.fx('collapse', lastFall);
+      popup('');
+      return;
+    }
     const level = tower.level;
     if (level > best) {
       best = level;
@@ -149,15 +173,18 @@
     $('score').textContent = level;
     $('pts').textContent = tower.score + ' 分';
     altitude(level);
+    syncDanger();
     const earned = tower.shield && $('shield').hidden;
     $('shield').hidden = !tower.shield;
     const relief = reliefPending;
     reliefPending = false;
     clearTimeout(starTimer);
     const bonus = event === 'bonus';
-    marks(bonus ? 3 : tower.streak % 3);
-    if (bonus) starTimer = setTimeout(() => marks(tower.streak % 3), 630);
-    if (level % 25 === 0) popup('圣诞快乐！');
+    const streakMark = event === 'streak';
+    marks(streakMark ? 3 : bonus ? 3 : tower.streak % 3);
+    if (bonus || streakMark) starTimer = setTimeout(() => marks(tower.streak % 3), 630);
+    if (streakMark) popup(tower.streak + ' 连击！稳如圣诞老人');
+    else if (level % 25 === 0) popup('圣诞快乐！');
     else if (target && level === target + 1) popup('超过好友！');
     else if (earned) popup('解锁驯鹿护航！');
     else if (relief) popup('圣诞救援！放慢一点');
@@ -177,9 +204,15 @@
     scene('end');
     const n = tower.level;
     const record = n > previousBest;
-    if (record) sound.fx('record');
+    const newHighScore = tower.score > bestScore;
+    if (record || newHighScore) sound.fx('record');
+    if (newHighScore) {
+      bestScore = tower.score;
+      save('bestScore', bestScore);
+    }
     $('points').textContent = n;
     $('finalScore').textContent = tower.score;
+    $('bestScore').textContent = bestScore;
     $('combo').textContent = tower.longest + ' 次';
     $('finalHigh').textContent = best + ' 层';
     const acc = tower.accuracy();
@@ -200,10 +233,19 @@
       '今日挑战 · ' + daily.label + ' ' + metric + ' / ' + daily.target + daily.unit;
     $('rank').textContent = n >= 25 ? '圣诞造梦师' : n >= 20 ? '北极塔尖守护者' :
       n >= 10 ? '极光建筑师' : n >= 5 ? '雪村包工头' : '见习小精灵';
-    $('gap').textContent = n === 0 && previousBest === 0 ? '' :
+    // Grade the wreck as a story worth retelling, never blame the weather.
+    const fallout = ['', '礼盒轻轻滑落，塔还稳得住。',
+      '哗啦——半座塔塌了！这一塌够精彩。',
+      '轰然倒塌！这场雪崩值得吹一年。'][lastFall] || '';
+    $('fallout').textContent = fallout;
+    $('fallout').hidden = !fallout;
+    $('fallout').dataset.tier = lastFall;
+    const gapText = n === 0 && previousBest === 0 ? '' :
       record ? '领先旧纪录 ' + (n - previousBest) + ' 层！' :
       n === previousBest ? '追平最高纪录，再叠一层就超越了' :
       '距离最高纪录还差 ' + (previousBest - n) + ' 层';
+    $('gap').textContent = gapText + (newHighScore ?
+      (gapText ? ' ｜ ' : '') + '得分破纪录 +' + (tower.score - previousBestScore) : '');
     $('challenge').hidden = !target;
     $('challenge').textContent = n > target ? '超过好友 ' + (n-target) + ' 层！' :
       n === target ? '打成平手，再叠一层就赢了！' : '再叠 ' + (target+1-n) + ' 层就能超过好友';

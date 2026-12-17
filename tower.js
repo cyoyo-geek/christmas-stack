@@ -3,6 +3,7 @@
 
   // All positions and velocities use the same pixel grid on phones and desktops.
   const STEP = 19, START_WIDTH = 84, LIMIT = 108;
+  const DROP = .195, SETTLE = .18;
   const CATCH = .28, LIFT = .74, RELEASE = .16;
   const ink = '#110e35', cream = '#fff4ba';
   // Wrapping paper: shadow, midtone, face, highlight, ribbon shadow and ribbon.
@@ -22,6 +23,29 @@
   };
   const ease = v => 1 - (1 - Math.min(1, v)) ** 3;
   const last = items => items[items.length - 1];
+  // Deterministic 0..1 hash from an integer. Every player meets the same
+  // pulse schedule, so beat-link rivals face an identical rhythm.
+  function hash01(n) {
+    let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  // Every 4th block gets a short speed surge (14%..24%), seeded by its index.
+  // The first three blocks stay calm so newcomers can learn the swing first.
+  function pulseOf(level) {
+    return level >= 3 && (level + 1) % 4 === 0
+      ? .14 + hash01((level + 1) / 4) * .1 : 0;
+  }
+
+  // A damped impulse reaches each joint later and weaker. The next swing
+  // always starts at rest, independent of frame rate or input timing.
+  function impulse(age, depth) {
+    const lag = depth * .014;
+    if (depth >= 5 || age <= lag || age >= SETTLE) return 0;
+    const phase = (age - lag) / (SETTLE - lag);
+    return Math.sin(phase * 2 * Math.PI) * Math.exp(-1.5 * phase) * .67 ** depth;
+  }
 
   class Tower {
     constructor(canvas, dispatch) {
@@ -45,13 +69,13 @@
       this.bits = [];
       this.festival = 0;
       this.level = this.streak = this.longest = this.scroll = this.camera = 0;
-      this.bounce = 0;
       this.score = 0;
       this.rescue = 0;
       this.shield = this.shieldUsed = false;
       this.nextSpeedMul = this.nextToleranceMul = 1;
       this.lastSpecial = -9;
       this.aimSum = this.aimCount = 0;
+      this.fall = null;
       this.spawn();
       this.paint();
     }
@@ -71,7 +95,7 @@
       const relief = this.rescue > 0;
       if (relief) this.rescue--;
       this.speed = Math.min(185, 77 + 5.25 * this.level) *
-        (this.nextSpeedMul || 1) * (relief ? .68 : 1);
+        (this.nextSpeedMul || 1) * (relief ? .68 : 1) * (1 + pulseOf(this.level));
       this.gift = {
         x: support.x + this.offset, w: support.w,
         i: this.level % papers.length, kind: this.pickKind()
@@ -79,6 +103,9 @@
       this.tolerance = Math.max(4.6, 7 - this.level * .1) *
         (this.nextToleranceMul || 1) * (relief ? 1.5 : 1);
       this.nextSpeedMul = this.nextToleranceMul = 1;
+      // Pure readout fields for pulse feedback; never read back by judgment.
+      this.pulsing = pulseOf(this.level) > 0;
+      this.nextPulse = pulseOf(this.level + 1);
       this.phase = 'swing';
       this.t = 0;
     }
@@ -90,15 +117,16 @@
     }
     advance(dt) {
       this.t += dt;
+      if (this.fall) this.fall.age += dt;
       this.festival = Math.max(0, this.festival - dt);
-      this.bounce = Math.max(0, this.bounce - dt);
       for (const bit of this.bits) {
+        if (bit.delay > 0) { bit.delay -= dt; continue; }
         bit.age += dt;
         bit.x += bit.vx * dt;
         bit.y += bit.vy * dt;
         bit.vy += (bit.w ? 630 : 235) * dt;
       }
-      this.bits = this.bits.filter(bit => bit.age < bit.life);
+      if (this.bits.length) this.bits = this.bits.filter(bit => bit.age < bit.life);
       const support = last(this.boxes);
       switch (this.phase) {
         case 'swing':
@@ -110,13 +138,13 @@
           this.gift.x = support.x + this.offset;
           break;
         case 'drop':
-          if (this.t >= .195) this.land();
+          if (this.t >= DROP) this.land();
           break;
         case 'settle': {
-          const progress = ease(this.t / .18);
+          const progress = ease(this.t / SETTLE);
           this.scroll = this.oldScroll + progress;
           this.camera = this.oldCamera + (support.x - this.oldCamera) * progress;
-          if (this.t >= .18) this.spawn();
+          if (this.t >= SETTLE) this.spawn();
           break;
         }
         case 'save':
@@ -174,7 +202,7 @@
         if (bonus) gift.w = Math.min(LIMIT, support.w + 24);
       } else {
         // The part above the previous box stays. Its overhang tumbles away.
-        this.bits.push({
+        if (!this.quiet.matches) this.bits.push({
           x: support.x + sign * (support.w + d) / 2, y: -STEP * this.level,
           w: d, i: gift.i, kind: gift.kind, vx: sign * 40, vy: -15, age: 0, life: 1.25
         });
@@ -200,30 +228,77 @@
       if (this.level % 25 === 0 && !this.quiet.matches) this.festival = 2.6;
       if (this.boxes.length > 48) this.boxes.shift();
       this.phase = 'settle';
-      this.bounce = this.quiet.matches ? 0 : .18;
+      // Every 5th perfect streak (skipping the triple-aligned bonus) lights up the sky.
+      const milestone = perfect && this.streak % 5 === 0 && this.streak % 3 !== 0;
+      if (milestone && !this.quiet.matches) this.festival = Math.max(this.festival, 1.6);
       this.scatter(gift, perfect, bonus, gift.kind);
-      this.dispatch(bonus ? 'bonus' : perfect ? 'perfect' : near ? 'near' : 'land', gift.kind);
+      this.dispatch(milestone ? 'streak' : bonus ? 'bonus' : perfect ? 'perfect' : near ? 'near' : 'land', gift.kind);
     }
     // Average aim quality across landed boxes, 0..1. Used for the end-of-run grade.
     accuracy() {
       return this.aimCount ? this.aimSum / this.aimCount : 0;
     }
+    // Pure read of the current tower width tier: 0 safe, 1 warning, 2 critical.
+    // Cosmetic + HUD only — never feeds back into landing, speed or rescue.
+    dangerLevel() {
+      const w = last(this.boxes).w;
+      return w >= START_WIDTH * .62 ? 0 : w >= START_WIDTH * .4 ? 1 : 2;
+    }
+    // Cosmetic topple on a real miss. game.js calls this from the miss event,
+    // so land(), the judgment and the phase machine stay byte-identical.
+    // Tier 1 small, 2 tumble, 3 avalanche — keyed to the run that was lost.
+    collapse() {
+      const tier = this.longest >= 12 || this.level >= 20 ? 3 :
+        this.longest >= 6 || this.level >= 8 ? 2 : 1;
+      this.fall = { tier, age: 0 };
+      if (this.quiet.matches) return tier;
+      this.fall.peel = [0, 3, 8, Math.min(this.level, 18)][tier];
+      const n = 5 + tier * 5;
+      for (let k = 0; k < n; k++) {
+        const box = this.boxes[this.boxes.length - 1 - k];
+        if (!box || box.i < 0) break; // never crumble the chimney base
+        const side = k % 2 ? 1 : -1;
+        this.bits.push({
+          x: box.x, y: -(this.level - 1 - k) * STEP,
+          w: box.w, i: box.i, kind: box.kind,
+          vx: side * (22 + Math.random() * (36 + tier * 26)),
+          vy: -30 - Math.random() * (60 + tier * 40),
+          age: 0, life: 1.2 + Math.random() * .3,
+          delay: k * (.012 + (3 - tier) * .006)
+        });
+      }
+      return tier;
+    }
     scatter(box, perfect, bonus, kind = 'normal') {
+      if (this.quiet.matches) return;
+      const y = -(this.level - 1) * STEP;
+      // A short, low spray of snow escapes at both ends of the contact patch.
+      for (let i = 0; i < 12; i++) {
+        const dir = i % 2 ? 1 : -1;
+        this.bits.push({
+          x: box.x + dir * box.w / 2, y: y - 1,
+          vx: dir * (19 + Math.random() * 52), vy: -8 - Math.random() * 30,
+          life: .13 + Math.random() * .16, age: 0,
+          color: i % 3 ? '#f2fdff' : '#abe8ff', size: i % 4 < 2 ? 1 : 2
+        });
+      }
+      if (!perfect && kind === 'normal') return;
       const colors = kind === 'gold' ? ['#fff2a8','#ffd24a','#fff'] :
         kind === 'candy' ? ['#ff9aa0','#fff','#ff5470'] :
         kind === 'ginger' ? ['#e8b98a','#fff3d8','#b8763c'] :
         perfect ? ['#fff8c4','#ffcf2d','#fff'] : ['#b6d8ff','#fff'];
-      const count = this.quiet.matches ? 4 :
-        kind !== 'normal' ? 30 : bonus ? 64 : perfect ? 32 : 14;
+      const combo = Math.min(this.streak, 3);
+      const count = bonus ? 32 : 8 + combo * 4;
       for (let i = 0; i < count; i++) {
         const dir = i % 2 ? 1 : -1;
+        const star = perfect && i % 6 < 2;
         this.bits.push({
-          x: box.x + dir * (bonus ? Math.random() * box.w * .5 : box.w / 2),
-          y: -(this.level - 1) * STEP - (bonus ? 8 : 1),
-          vx: dir * (14 + Math.random() * (perfect ? 95 : 43)),
-          vy: -9 - Math.random() * (bonus ? 122 : perfect ? 76 : 36),
-          life: .16 + Math.random() * (perfect ? .62 : .28), age: 0,
-          color: colors[i % colors.length], star: perfect && i % 5 === 0
+          x: box.x + dir * (bonus && !star ? Math.random() * box.w * .5 : box.w / 2),
+          y: y - (bonus ? 8 : 2),
+          vx: dir * (12 + Math.random() * (31 + combo * 12)),
+          vy: -30 - combo * 10 - Math.random() * (bonus ? 64 : 40),
+          life: .24 + Math.random() * (bonus ? .4 : .23), age: 0,
+          color: colors[i % colors.length], star, size: i % 3 ? 1 : 2
         });
       }
     }
@@ -285,24 +360,24 @@
       this.g.globalAlpha = 1;
     }
     // A box is redrawn at its actual remaining width, including its lid and ribbon.
-    box(x, bottom, width, index, bow = false, kind = 'normal') {
+    box(x, bottom, width, index, bow = false, kind = 'normal', height = STEP) {
       const [shade, mid, face, hi, edge, ribbon] = festive[kind] || papers[index];
-      const w = Math.max(1, Math.round(width)), left = Math.round(x - w / 2), y = Math.round(bottom) - STEP;
+      const w = Math.max(1, Math.round(width)), left = Math.round(x - w / 2), y = Math.round(bottom) - height;
       const stripe = Math.min(9, Math.ceil(w / 6)), center = Math.floor(w / 2);
       const r = (a, b, c, d, fill) => this.rect(left + a, y + b, c, d, fill);
       if (w < 6) {
-        r(0, 0, w, STEP, shade);
-        r(0, 1, Math.max(1, w - 1), STEP - 2, face);
+        r(0, 0, w, height, shade);
+        r(0, 1, Math.max(1, w - 1), height - 2, face);
         r(0, 2, w, 2, ribbon);
         return;
       }
-      r(0, 0, w, STEP, ink);
-      r(1, 1, w-2, 17, shade);
-      r(1, 6, w-3, 11, mid);
-      r(1, 6, w-4, 10, face);
-      r(1, 6, 1, 9, hi);
+      r(0, 0, w, height, ink);
+      r(1, 1, w-2, height-2, shade);
+      r(1, 6, w-3, height-8, mid);
+      r(1, 6, w-4, height-9, face);
+      r(1, 6, 1, height-10, hi);
       for (let k = 5; k < w - 4; k += 9) {
-        const yy = k % 2 ? 10 : 13;
+        const yy = (k % 2 ? 10 : 13) + Math.round((height - STEP) / 2);
         if (Math.abs(k - center) < stripe * .5 + 2) continue;
         if (index % 3 === 1) {
           r(k - 1, yy, 3, 1, hi);
@@ -319,11 +394,11 @@
       r(1, 1, w-2, 1, hi);
       r(1, 4, w-2, 1, mid);
       const band = center - Math.floor(stripe / 2);
-      r(band, 1, stripe, 17, edge);
+      r(band, 1, stripe, height-2, edge);
       r(band, 1, Math.max(1, stripe - 1), 4, ribbon);
-      r(band, 6, Math.max(1, stripe - 1), 11, ribbon);
+      r(band, 6, Math.max(1, stripe - 1), height-8, ribbon);
       r(band, 1, Math.max(1, stripe - 2), 1, cream);
-      if (stripe > 4) r(band + 1, 6, 1, 10, cream);
+      if (stripe > 4) r(band + 1, 6, 1, height-9, cream);
       if (kind !== 'normal' && w >= 18) this.emblem(left + center, y, kind);
       if (!bow || w < 14) return;
       // Stepped loops and knot of the bow.
@@ -401,44 +476,131 @@
         r(i, 10, 1, 1, cream);
       }
     }
+    // Show where the uncut gift is going, but shade only the part that would stay.
+    guide(cx, bottom, top) {
+      const d = Math.abs(this.offset), width = this.gift.w;
+      const reach = Math.min(width, Math.max(this.tolerance * 3, width * .58));
+      if (this.level >= 3 && d >= reach) return;
+      const overlap = d < width, aligned = overlap && d <= this.tolerance;
+      const w = Math.max(1, Math.round(width)), x = Math.round(cx - w / 2);
+      const tint = aligned ? '#ffdf58' : overlap ? '#9decff' : '#ff9f95';
+      const g = this.g;
+      const fade = this.level < 3 ? 1 : Math.min(1, (reach - d) / Math.max(1, reach * .32));
+      g.globalAlpha = fade * (aligned ? .96 : .65);
+      for (let y = bottom + 3; y < top - 4; y += 5) {
+        this.rect(x, y, 1, 2, tint);
+        if (w > 1) this.rect(x + w - 1, y, 1, 2, tint);
+      }
+      g.globalAlpha = fade;
+      for (let i = 0; i < 4; i++) this.rect(cx - 3 + i, bottom + 5 + i, 7 - i * 2, 1, aligned ? tint : cream);
+      if (overlap) {
+        const span = aligned ? w : Math.max(1, Math.round(width - d));
+        const center = cx - this.offset * (aligned ? 1 : .5);
+        const start = Math.round(center - span / 2);
+        this.rect(start, top, span, 2, '#07123a88');
+        this.rect(start, top - 4, span, 3, aligned ? '#ffdb523f' : '#78d7ff29');
+        this.rect(start, top - 1, span, 1, tint);
+        this.rect(start, top - 4, 1, 3, tint);
+        this.rect(start + span - 1, top - 4, 1, 3, tint);
+      }
+      g.globalAlpha = 1;
+    }
+    // Gold target band marks the exact perfect window on the support face.
+    // Additive overlay only: shows where the hidden tolerance actually is.
+    aimTarget(topY) {
+      if (this.level < 1) return;
+      const support = last(this.boxes);
+      const center = Math.round(support.x + this.W / 2 - this.camera);
+      const half = Math.max(1, Math.round(this.tolerance));
+      this.g.globalAlpha = .34;
+      this.rect(center - half, topY - 3, half * 2, 3, '#ffe98a');
+      this.rect(center - 1, topY - 5, 2, 2, '#fff6c8');
+      this.g.globalAlpha = 1;
+    }
+    // Two pixel bolts flash beside a surging gift. Canvas only, no gameplay read.
+    pulseMark(cx, y) {
+      const g = this.g, blink = (this.level % 2) ? 1 : -1;
+      g.globalAlpha = .9;
+      for (const side of [-1, 1]) {
+        const bx = Math.round(cx + side * (this.gift.w / 2 + 4));
+        this.rect(bx, Math.round(y) + 3 + blink, 1, 3, '#fff3a8');
+        this.rect(bx, Math.round(y) + 8 - blink, 1, 2, '#ffd24a');
+      }
+      g.globalAlpha = 1;
+    }
+    // Fine cracks bloom on the top box when the tower enters the critical tier.
+    // Pure canvas decoration; never changes width, judgment or state.
+    cracks(cx, topY) {
+      const g = this.g;
+      g.globalAlpha = .5;
+      for (const dx of [-4, 1, 5]) this.rect(Math.round(cx + dx), topY + 5, 1, 2, '#3a1030');
+      g.globalAlpha = 1;
+    }
     paint() {
       const g = this.g;
       g.clearRect(0,0,this.W,this.H);
-      if (this.festival) this.fireworks();
+      const animate = !this.quiet.matches;
+      // Avalanche shake: a short decaying pixel jitter, ceiling only on tiers 2/3.
+      const shake = animate && this.fall && this.fall.age < .62
+        ? (1 - this.fall.age / .62) * (this.fall.tier - 1) * 1.35 : 0;
+      if (shake) {
+        g.save();
+        g.translate(Math.round(Math.sin(this.fall.age * 97) * shake),
+          Math.round(Math.cos(this.fall.age * 83) * shake * .6));
+      }
+      if (this.festival && animate) this.fireworks();
       const left = this.W / 2 - this.camera;
       const anchor = Math.round(this.H * .85);
       const rise = Math.max(0, this.scroll * STEP - this.H * .23);
-      const bounce = Math.sin(this.bounce / .18 * Math.PI) * 2;
-      const base = Math.round(anchor + rise + bounce);
+      const base = Math.round(anchor + rise);
       const topY = base - this.level * STEP;
       if (base < this.H) this.platform(left, base);
-      const start = Math.max(1, this.level - Math.ceil(this.H/STEP));
+      const start = Math.max(1, this.level - Math.ceil(this.H/STEP), this.level - this.boxes.length + 1);
+      const settling = animate && this.phase === 'settle';
+      // Top boxes peel away as their debris takes flight; render-only skip.
+      const peeled = this.fall?.peel ? Math.min(this.fall.peel, Math.floor(this.fall.age / .03)) : 0;
+      let lower = 0;
       for (let i=start; i<=this.level; i++) {
+        if (peeled && i > this.level - peeled) continue;
         const box = this.boxes[this.boxes.length - 1 - this.level + i];
-        this.box(box.x + left, base - (i-1)*STEP, box.w, box.i, false, box.kind);
+        const wave = settling ? impulse(this.t, this.level - i) : 0;
+        const top = Math.round(4.5 * wave);
+        const slip = box.w >= 6 ? Math.round(wave * this.dir * Math.min(2.7, 1.1 + Math.abs(this.offset) * .05)) : 0;
+        // Adjacent boxes share their contact edge, so no seams open up on rebound.
+        const bottom = base - (i - 1) * STEP + lower;
+        this.box(box.x + left + slip, bottom, box.w, box.i, false, box.kind, STEP + lower - top);
+        lower = top;
       }
+      if (animate && this.dangerLevel() === 2) this.cracks(Math.round(last(this.boxes).x + left), topY);
       if (this.phase === 'save') {
         this.escort(left, topY, Math.min(this.H * .205, 92));
       } else if (this.gift) {
         const gift = this.gift, cx = gift.x + left;
         const gap = Math.min(this.H*.205, 92);
         let y = topY - gap;
+        let height = STEP;
         if (this.phase === 'swing') {
-          const snapped = Math.abs(this.offset) <= this.tolerance && Math.abs(this.offset) < gift.w;
-          // The two dotted lines show the footprint of the moving gift.
-          for (const side of [-1,1]) {
-            const x = cx + side * (gift.w - 1) / 2;
-            for (let i = y+3; i < topY-1; i+=5) this.rect(x,i,1,2,snapped ? '#ffec74' : '#cde6ff99');
-          }
-          for (let i=0; i<4; i++) this.rect(cx-3+i, y+5+i, 7-i*2, 1, snapped ? '#ffe978' : cream);
+          this.guide(cx, y, topY);
+          this.aimTarget(topY);
+          if (animate && this.pulsing) this.pulseMark(cx, y);
         } else if (this.phase === 'drop') {
-          const t = this.t / .195;
-          y += gap * (.2*t+.8*t*t);
+          const t = this.t / DROP;
+          y += gap * (animate ? .05 * t + .95 * t * t : t);
+          if (animate && t > .4) {
+            height += Math.round(2 * t * t);
+            const trail = Math.round(13 * t * t);
+            for (const side of [-1, 1]) {
+              const edge = cx + side * (gift.w / 2 + 2);
+              this.rect(edge, y - height - trail, 1, trail, '#c3ecff94');
+              this.rect(edge + side * 3, y - height + 3, 1, trail / 2, '#e8fcff60');
+            }
+          }
         } else {
           y = topY + 450*this.t + 400*this.t*this.t;
         }
-        this.box(cx, y, gift.w, gift.i, true, gift.kind);
+        this.box(cx, y, gift.w, gift.i, true, gift.kind, height);
       }
+      if (!animate) return;
       for (const b of this.bits) {
         const x = Math.round(b.x + left), y = Math.round(b.y + base);
         if (b.w) {
@@ -450,10 +612,11 @@
         } else {
           g.globalAlpha = Math.min(1, (b.life-b.age)*7);
           if (b.star) this.spark(x,y,b.color);
-          else this.rect(x,y,2,2,b.color);
+          else this.rect(x,y,b.size,b.size,b.color);
           g.globalAlpha = 1;
         }
       }
+      if (shake) g.restore();
     }
   }
   window.Tower = Tower;
