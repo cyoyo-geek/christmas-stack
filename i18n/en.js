@@ -734,4 +734,10 @@ CYI18N.register('en', {
   '墨水弹！下一盒变难': 'Ink Bomb! Next box gets harder',
   '飞掠礼物：接住后自动生效': 'Flying gift: activates on catch',
   '下一盒生效': 'takes effect next box',
+  '涡轮糖 · 摆动变慢': 'Turbo Candy · swing slows',
+  '糖霜镜 · 完美区放宽': 'Frost Mirror · perfect zone widens',
+  '双倍铃 · 得分翻倍': 'Double Bell · score doubles',
+  '香蕉皮 · 摆动加速': 'Banana Peel · swing speeds up',
+  '墨水弹 · 完美区收窄': 'Ink Bomb · perfect zone shrinks',
+
 });

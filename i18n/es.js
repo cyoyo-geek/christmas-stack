@@ -734,4 +734,10 @@ CYI18N.register('es', {
   '墨水弹！下一盒变难': '¡Bomba de Tinta! Siguiente caja difícil',
   '飞掠礼物：接住后自动生效': 'Regalo volador: se activa al atraparlo',
   '下一盒生效': 'efecto en la siguiente caja',
+  '涡轮糖 · 摆动变慢': 'Caramelo Turbo · balanceo lento',
+  '糖霜镜 · 完美区放宽': 'Espejo de Escarcha · zona perfecta más amplia',
+  '双倍铃 · 得分翻倍': 'Campana Doble · puntuación doble',
+  '香蕉皮 · 摆动加速': 'Piel de Plátano · balanceo acelerado',
+  '墨水弹 · 完美区收窄': 'Bomba de Tinta · zona perfecta se estrecha',
+
 });

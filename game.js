@@ -93,8 +93,14 @@
   // Flying-gift HUD: a read-only preview of the gift auto-armed for the next
   // box. The little mark names it; red tint flags a curse. Idempotent.
   const giftLabel = {
-    turbo: ['涡轮糖', '快'], mirror: ['糖霜镜', '准'], double: ['双倍铃', '×2'],
-    banana: ['香蕉皮', '急'], ink: ['墨水弹', '糊']
+    turbo: ['涡轮糖', '慢'], mirror: ['糖霜镜', '宽'], double: ['双倍铃', '×2'],
+    banana: ['香蕉皮', '快'], ink: ['墨水弹', '窄']
+  };
+  // One plain-language line per gift. Shared by the catch popup and the
+  // persistent effect plate so the two never tell different stories.
+  const giftEffectText = {
+    turbo: '涡轮糖 · 摆动变慢', mirror: '糖霜镜 · 完美区放宽', double: '双倍铃 · 得分翻倍',
+    banana: '香蕉皮 · 摆动加速', ink: '墨水弹 · 完美区收窄'
   };
   const BAD_GIFTS = ['banana', 'ink'];
   function syncGift() {
@@ -119,6 +125,39 @@
     slot.classList.remove('armed');
     void slot.offsetWidth;
     slot.classList.add('armed');
+  }
+
+  // The effect plate sits in the player's gaze for the whole cycle: armed
+  // (◈, next box) → active (▶, this box) → gone. It also carries the older
+  // pulse speed-up warning, so the two never fight over the same element.
+  // i18n's MutationObserver translates textContent when we write a key.
+  let forecastState = '', forecastKey = '';
+  function syncForecast() {
+    const el = $('forecast');
+    let state = '', tone = '', text = '';
+    const active = !night && tower.boxEffect && tower.phase === 'swing';
+    const kind = active ? tower.boxEffect : tower.slot;
+    if (kind && !night) {
+      state = active ? 'active' : 'arm';
+      tone = BAD_GIFTS.includes(kind) ? 'bad' : 'good';
+      text = giftEffectText[kind] || kind;
+    } else if (!night && tower.phase === 'swing' && tower.nextPulse > 0) {
+      state = 'warn'; tone = 'warn'; text = '下一盒加速！';
+    }
+    if (!state) {
+      if (!el.hidden) el.hidden = true;
+      forecastState = forecastKey = '';
+      return;
+    }
+    // Compare against our own key, never textContent: i18n rewrites it.
+    if (state !== forecastState || text !== forecastKey) {
+      forecastState = state;
+      forecastKey = text;
+      el.dataset.state = state;
+      el.dataset.tone = tone;
+      el.textContent = text;
+    }
+    if (el.hidden) el.hidden = false;
   }
 
   function scene(next, fresh = false) {
@@ -191,9 +230,7 @@
       if ($('chime').disabled === usable) $('chime').disabled = !usable;
       syncGift();
     }
-    // Pulse forecast: warns one block ahead, part of the readable tension wave.
-    const warn = !night && tower.phase === 'swing' && tower.nextPulse > 0;
-    if ($('forecast').hidden === warn) $('forecast').hidden = !warn;
+    syncForecast();
     if (mode === 'play') frame = requestAnimationFrame(tick);
   }
   function show(which, heading) {
@@ -407,10 +444,6 @@
   }
   const stages = {5:'雪村奠基！', 10:'极光出现了！', 15:'穿过云层啦！', 20:'北极近在眼前！', 25:'圣诞快乐！'};
   const giftCall = {gold:'金铃赐福！', candy:'糖果减速！', ginger:'姜饼稳如山！'};
-  const giftCallFly = {
-    turbo:'涡轮糖！下一盒放慢', mirror:'糖霜镜！下一盒更准', double:'双倍铃！下一盒双倍分',
-    banana:'香蕉皮！下一盒加速', ink:'墨水弹！下一盒变难'
-  };
   function onEvent(event, kind = 'normal', quality = 1) {
     if (event === 'end') { result(); return; }
     if (event === 'fly') {
@@ -426,7 +459,7 @@
     if (event === 'usegift') {
       sound.fx('usegift', 1, kind);
       syncGift();
-      popup(giftCallFly[kind] || '礼物生效！');
+      popup(giftEffectText[kind] || '礼物生效！');
       return;
     }
     if (event === 'blocked') {

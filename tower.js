@@ -100,6 +100,7 @@
       // preview of the gift already queued for the next box, cleared on spawn.
       this.fly = null;
       this.slot = null;
+      this.boxEffect = null;
       this.nextFlyAt = 5;
       this.badRun = 0;
       this.goodRun = 0;
@@ -182,7 +183,10 @@
       this.nextSpeedMul = this.nextToleranceMul = 1;
       this.boxScoreMul = this.nextScoreMul;
       this.nextScoreMul = 1;
-      // The queued gift has now taken effect on this box; clear the preview.
+      // The queued gift has now taken effect on this box. Keep its kind as a
+      // canvas badge for the whole swing so the invisible multipliers are
+      // readable right where the player is looking.
+      this.boxEffect = this.slot;
       this.slot = null;
       // A courier may cross the drop gap this turn. Catching it auto-arms the
       // following box. Deterministic 4-6 box cadence for every player.
@@ -697,6 +701,21 @@
       this.rect(x - 1, y - 10, 2, 5, ribbon);
       this.spark(x - 11, y - 3, ribbon);
     }
+    // A coloured banner above the live box names which gift is active on this
+    // very box. Gold = blessing, red = curse. Pure canvas decoration.
+    effectMark(cx, top, w) {
+      const bad = BAD_GIFTS.includes(this.boxEffect);
+      const color = bad ? '#ff6f7d' : '#ffd24a';
+      const width = Math.max(6, Math.round(w));
+      const l = Math.round(cx - width / 2), c = Math.round(cx);
+      this.rect(l - 2, top - 3, width + 4, 1, color);
+      this.rect(l - 4, top - 2, 3, 1, color);
+      this.rect(l + width + 1, top - 2, 3, 1, color);
+      this.rect(c - 5, top - 8, 10, 2, color);
+      this.rect(c - 1, top - 11, 2, 3, bad ? cream : '#fff2a8');
+      this.spark(c - 11, top - 6, color);
+      this.spark(c + 11, top - 6, color);
+    }
     // Fine cracks bloom on the top box when the tower enters the critical tier.
     // Pure canvas decoration; never changes width, judgment or state.
     cracks(cx, topY) {
@@ -815,6 +834,7 @@
           y = topY + 450*this.t + 400*this.t*this.t;
         }
         this.box(cx, y, gift.w, gift.i, true, gift.kind, height);
+        if (this.boxEffect) this.effectMark(cx, y - height, gift.w);
       }
       if (!animate) return;
       for (const b of this.bits) {

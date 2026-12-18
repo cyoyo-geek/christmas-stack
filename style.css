@@ -123,6 +123,10 @@ kbd { font: inherit; display: inline-block; background: #1a3064; color: #fff3b4;
 #stars .lit { color: #ffcc3e; stroke: #fffbb2; }
 #guide, #forecast, #pop { position: absolute; width: 100%; text-align: center; top: 24.5%; font-size: clamp(18px,2.95vh,36px); }
 #forecast { top: 29%; color: #ffe14e; font-size: clamp(15px,2.3vh,28px); }
+#forecast[data-tone=good] { color: #7dffb0; text-shadow: 0 2px 0 #0a3a20, 0 0 8px #2ee08a; }
+#forecast[data-tone=bad] { color: #ff8d9b; text-shadow: 0 2px 0 #4a0a1e, 0 0 8px #ff4d63; }
+#forecast[data-state=active]::before { content: "▶ "; }
+#forecast[data-state=arm]::before { content: "◈ "; }
 #pop { font-size: min(8vw,4.5vh,56px); color: #ffe05b; animation: popup .76s ease-out both; }
 @keyframes popup { 0% { opacity: 0; transform: translateY(.4em) scale(.8); } 18% { opacity: 1; transform: scale(1.1); } 40%,73% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-.6em); } }
 dialog { padding: 0; margin: auto; width: min(92vw,440px); border: 0; color: var(--milk); background: transparent; overflow: auto; max-height: 96dvh; touch-action: pan-y; overscroll-behavior: contain; }
