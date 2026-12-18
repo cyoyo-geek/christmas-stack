@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 
-const PATH = 'christmas-stack/leaderboard-v1.json';
+// Two independent boards. Classic scores and storm-balance heights never mix.
+const PATHS = {
+  classic: 'christmas-stack/leaderboard-v1.json',
+  night: 'christmas-stack/leaderboard-night-v1.json'
+};
+const MODES = new Set(Object.keys(PATHS));
 const LIMIT = 100;
 const MAX_BODY = 1024;
 const ORIGINS = new Set([
@@ -21,17 +26,28 @@ function nickname(id) {
   return prefixes[parseInt(id[0], 16)] + characters[parseInt(id[1], 16)] + '·' + id.slice(2, 6).toUpperCase();
 }
 
-function validStats({ score, level, combo, accuracy }) {
+function validStats(mode, { score, level, combo, accuracy }) {
   if (![score, level, combo, accuracy].every(Number.isInteger)) return false;
+  if (level < 1 || level > 10000) return false;
+  if (mode === 'night') {
+    // score is the settled height in centimetres; level counts landed boxes.
+    return score >= 1 && score <= 1000000 && combo === 0 && accuracy === 0;
+  }
   // Specials are first possible on layer six, and then at most once per three layers.
   const specials = Math.max(0, Math.floor((level - 3) / 3));
   const maxSteps = level + specials;
   const bonuses = combo < 3 ? 0 : Math.floor(maxSteps / 3);
   const ceiling = level * (combo ? 100 : 65) + specials * (combo ? 150 : 50) + bonuses * 200;
-  return level >= 1 && level <= 10000 &&
-    score >= 50 * (level + Math.max(0, combo - specials)) &&
-    score <= ceiling && score % 5 === 0 &&
-    combo >= 0 && combo <= maxSteps && accuracy >= 0 && accuracy <= 100;
+  if (combo < 0 || combo > maxSteps || accuracy < 0 || accuracy > 100) return false;
+  const floor = 50 * (level + Math.max(0, combo - specials));
+  // Pending scores can arrive on another day. A daily goal must have been
+  // reachable, and its rounded score must reconstruct a valid base score.
+  const eligible = level >= 8 || combo >= 3 || accuracy >= 70;
+  const multipliers = eligible ? [1, 1.2, 1.25, 1.3, 1.4] : [1];
+  return multipliers.some(rate => {
+    const base = Math.round(score / rate);
+    return base >= floor && base <= ceiling && base % 5 === 0 && Math.round(base * rate) === score;
+  });
 }
 
 function compare(a, b) {
@@ -56,23 +72,23 @@ function limited(key, max) {
   return ++bucket.count > max;
 }
 
-async function readBoard() {
-  const file = await get(PATH, {
+async function readBoard(mode) {
+  const file = await get(PATHS[mode], {
     access: 'private', useCache: false, abortSignal: AbortSignal.timeout(5000)
   });
   if (!file) return { rows: [], etag: null };
   const rows = await new Response(file.stream).json();
   if (!file.blob.etag || !Array.isArray(rows) || rows.length > LIMIT ||
-      !rows.every(row => row && typeof row.id === 'string' && /^[a-f0-9]{24}$/.test(row.id) && validStats(row)) ||
+      !rows.every(row => row && typeof row.id === 'string' && /^[a-f0-9]{24}$/.test(row.id) && validStats(mode, row)) ||
       new Set(rows.map(row => row.id)).size !== rows.length) {
     throw new Error('Invalid leaderboard');
   }
   return { rows: rows.sort(compare), etag: file.blob.etag };
 }
 
-async function standings(candidate) {
+async function standings(candidate, mode) {
   for (let attempt = 0; ; attempt++) {
-    const { rows, etag } = await readBoard();
+    const { rows, etag } = await readBoard(mode);
     if (!candidate && etag) return { entries: entries(rows) };
     const id = candidate?.id;
     const previous = rows.find(row => row.id === id);
@@ -84,7 +100,7 @@ async function standings(candidate) {
     // Initialize an empty board once, without seeding any fictional players.
     if (!etag || (improved && rank)) {
       try {
-        await put(PATH, JSON.stringify(next), {
+        await put(PATHS[mode], JSON.stringify(next), {
           access: 'private', addRandomSuffix: false, contentType: 'application/json',
           ...(etag ? { allowOverwrite: true, ifMatch: etag } : { allowOverwrite: false }),
           abortSignal: AbortSignal.timeout(5000)
@@ -103,6 +119,10 @@ async function standings(candidate) {
   }
 }
 
+function modeFrom(value) {
+  return MODES.has(value) ? value : 'classic';
+}
+
 export default {
   async fetch(request) {
     const origin = request.headers.get('origin');
@@ -117,6 +137,8 @@ export default {
         }
         defaults['Access-Control-Allow-Origin'] = origin;
       }
+      const query = new URL(request.url).searchParams;
+      const boardMode = modeFrom(query.get('mode'));
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: {
           ...defaults,
@@ -126,7 +148,7 @@ export default {
         } });
       }
       if (request.method === 'GET') {
-        return reply(await standings(), 200, {
+        return reply(await standings(null, boardMode), 200, {
           'Cache-Control': 'no-cache',
           'Vercel-CDN-Cache-Control': 'public, s-maxage=10, stale-while-revalidate=20'
         });
@@ -145,16 +167,18 @@ export default {
       } catch {
         return reply({ error: 'invalid' }, 400);
       }
-      if (typeof data?.player !== 'string' || !/^[a-f0-9]{32}$/.test(data.player) || !validStats(data)) {
+      if (typeof data?.player !== 'string' || !/^[a-f0-9]{32}$/.test(data.player)) {
         return reply({ error: 'invalid' }, 400);
       }
+      const mode = modeFrom(data.mode ?? boardMode);
+      if (!validStats(mode, data)) return reply({ error: 'invalid' }, 400);
       const { player, score, level, combo, accuracy } = data;
       const id = digest(player);
       const address = headers.get('x-vercel-forwarded-for');
-      if ((address && limited(digest('ip:' + address), 120)) || limited(id, 20)) {
+      if ((address && limited(digest('ip:' + address), 120)) || limited(digest(id + ':' + mode), 20)) {
         return reply({ error: 'limited' }, 429, { 'Retry-After': '60' });
       }
-      return reply(await standings({ id, score, level, combo, accuracy }));
+      return reply(await standings({ id, score, level, combo, accuracy }, mode));
     } catch {
       return reply({ error: 'unavailable' }, 503, { 'Retry-After': '5' });
     }

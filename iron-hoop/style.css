@@ -1,0 +1,66 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#082a39;--cream:#fff5d3;--gold:#ffd45d;--pad:max(12px,2.5vmin);--top:max(var(--pad),env(safe-area-inset-top))}
+body,main{position:fixed;inset:0;margin:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--ink);color:var(--cream);font:800 16px/1.4 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+[hidden]{display:none!important}
+button,a{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:inherit;text-decoration:none;font:inherit;background:none;padding:0;border:0;touch-action:manipulation}
+button:active,a:active{translate:0 2px}button:focus-visible,a:focus-visible{outline:3px solid #43fff1}
+canvas,#cover,#lines,#intro,#hud{position:absolute;inset:0;width:100%;height:100%;outline:0}
+#hud,#lines,#intro{pointer-events:none}
+#cover{background:linear-gradient(0deg,#071722c9,transparent 30%),linear-gradient(90deg,#081d29bd 2%,#071b1c33 42%,transparent 61%),url(./festival.webp) center 56%/cover}
+header{position:absolute;top:var(--top);left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
+header a,header button,header strong,aside button,.data,.meter{background:#082735eb;border:2px solid #ffedb6;box-shadow:0 3px #18212552;border-radius:50%;width:46px;height:46px;backdrop-filter:blur(6px)}
+header strong{border-radius:30px;display:flex;align-items:center;gap:9px;width:auto;padding:0 15px;font-size:14px}
+header strong b{color:var(--gold);font-size:20px}
+#sound{margin-left:auto}
+svg{width:24px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.5px}
+#sound[aria-pressed=true] #mute,#sound[aria-pressed=false] #waves{display:none}
+h1{position:absolute;margin:0;top:27%;left:7%;font-size:min(9.2vw,14.8dvh);font-weight:1000;letter-spacing:-.065em;transform:skew(-10deg) rotate(-7deg);line-height:1.05;text-shadow:0 .063em #082333;paint-order:stroke fill;-webkit-text-stroke:.082em #0a2431;filter:drop-shadow(0 .045em #c34113)}
+h1 span{display:block;font-size:.77em;color:var(--gold);position:relative}
+h1 span::after{content:"";position:absolute;top:38%;margin-left:.2em;width:1.38em;height:.23em;transform:skew(-30deg);background:repeating-linear-gradient(90deg,var(--gold) 0 .27em,transparent .27em .34em)}
+.cta{position:absolute;text-align:center;bottom:max(8%,env(safe-area-inset-bottom));left:7%;width:clamp(240px,24vw,380px)}
+.primary{pointer-events:auto;color:#122a31;background:linear-gradient(#ffe786,#ffb835);border:3px solid var(--ink);border-radius:20px;box-shadow:inset 0 4px #ffffbc,inset 0 -5px #ed8918,0 5px var(--ink);min-height:60px;font-size:23px;font-weight:1000;width:100%;padding:8px 12px}
+.primary:hover{filter:brightness(1.1)}
+#start{font-size:clamp(23px,4dvh,40px);min-height:clamp(59px,9dvh,84px);transform:skew(-7deg)}
+#start::after{content:"»";font:1000 1.24em/1 system-ui;margin-left:.55em}
+.instructions span:first-child{display:none}
+.cta p{margin:18px 0 0;text-shadow:0 2px 5px #04142d}
+.data,.meter{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:auto;display:flex;border-radius:40px;align-items:center;gap:15px;white-space:nowrap;padding:0 18px;font:800 16px/1 system-ui}
+.data b{font-size:25px;color:#ffda63;font-variant-numeric:tabular-nums}
+#hp{color:#ff6262;font-size:21px}
+.meter{top:calc(var(--top) + 56px);font-size:15px;height:32px;border:0;padding:0 14px;gap:7px}
+.meter i{border:5px solid var(--gold);border-radius:50%;width:16px;height:16px}
+.meter div{background:#56727a;width:108px;height:9px;border-radius:20px;overflow:hidden}
+#power{display:block;height:100%;background:linear-gradient(90deg,#ff8128,#fff76a);transform-origin:left;transition:transform .1s}
+#call{position:absolute;left:50%;top:20%;transform:translate(-50%,-50%) rotate(-4deg);background:#0d3845ed;color:#fff5bd;padding:7px 19px;font-size:clamp(19px,3vmin,32px);border-radius:13px;text-align:center;max-width:90%;width:max-content;box-shadow:0 4px #062734}
+#lines{transition:box-shadow .2s}
+.fast #lines{box-shadow:inset 0 0 12vmin #ffbf2caa}
+.hurt #lines{box-shadow:inset 0 0 16vmin #ee2e13}
+aside{display:flex;position:absolute;bottom:max(4dvh,env(safe-area-inset-bottom));left:max(4vw,env(safe-area-inset-left));right:max(4vw,env(safe-area-inset-right));gap:10px}
+aside button{pointer-events:auto;width:clamp(58px,12vmin,89px);height:auto;aspect-ratio:1;font:700 42px/1 system-ui;padding-bottom:5px;background:#091f2ba8;backdrop-filter:none}
+#leap{margin-left:auto;color:var(--ink);background:var(--gold);border-color:var(--ink)}
+dialog{background:#0b3241;border:3px solid #ffdc88;border-radius:28px;text-align:center;padding:22px 26px;width:min(90vw,390px);max-height:93dvh;overflow:auto;touch-action:pan-y;color:var(--cream)}
+dialog::backdrop{background:#08142799;backdrop-filter:blur(5px)}
+h2{color:var(--gold);margin:0 0 10px;font-size:28px}
+#total{font:900 56px/1 system-ui}
+dl{display:flex;justify-content:space-evenly;margin:15px 0 22px}dd{margin:0;color:#ffe27d;font-size:20px}
+dialog a,#restart{margin:22px 10px 0;font-size:15px}
+#rules p{font-weight:600}
+@media(pointer:coarse){.instructions span:first-child{display:inline}.instructions span+span{display:none}}
+@media(max-aspect-ratio:1/1){
+  #cover{background:linear-gradient(0deg,#071722e8,transparent 29%,transparent 70%,#091b28aa),url(./festival.webp) 51% 52%/auto 100%}
+  h1{left:50%;transform:translateX(-50%) skew(-8deg) rotate(-6deg);top:17%;font-size:min(16vw,10dvh);white-space:nowrap}
+  h1 span{display:inline;font-size:.91em}h1 span::after{display:none}
+  .cta{left:50%;transform:translateX(-50%);width:min(76%,350px);bottom:max(7%,env(safe-area-inset-bottom))}
+  .data{top:calc(var(--top) + 54px);height:39px;gap:12px}.meter{top:calc(var(--top) + 100px)}
+  #call{top:28%}
+}
+@media(max-height:540px){
+  header button,header a,header strong{height:37px}header button,header a{width:37px}
+  .data{height:38px;font-size:13px;gap:8px;padding:0 12px}.data b{font-size:19px}
+  .meter{top:calc(var(--top) + 44px);height:24px}
+  h1{top:23%;font-size:13dvh}.cta{bottom:6%}#start{min-height:43px;font-size:18px}.cta p{margin-top:10px;font-size:13px}
+  #call{top:30%;font-size:16px}aside button{width:48px}
+}
+html:not(:lang(zh)) h1{font-size:min(7vw,11dvh);letter-spacing:-.025em}
+html:not(:lang(zh)) h1 span{margin-right:.2em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

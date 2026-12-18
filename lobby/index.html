@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <base href="../">
+  <script src="./i18n/core.js" defer></script>
   <script>
     if (location.hostname === 'cyoyo-geek.github.io') location.replace('https://cyoyo.cc/');
     else if (location.pathname === '/' && new URLSearchParams(location.search).has('beat')) location.replace('/christmas-stack/'+location.search);

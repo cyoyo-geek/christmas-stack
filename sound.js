@@ -42,6 +42,7 @@
   }
 
   function schedule() {
+    if (audio.state !== 'running') return;
     const play = scene === 'play';
     const step = 20 / (play ? 108 : 90);
     // Skip missed time if the tab or audio device stalled.
@@ -80,31 +81,43 @@
     setTimeout(() => bus.disconnect(), 70);
   }
 
-  function sync() {
+  const audible = () => enabled && unlocked && scene !== 'pause' && !document.hidden;
+
+  function sync(fresh = false) {
     clearTimeout(sleepTimer);
     clearInterval(timer);
     fade(music);
     music = null;
-    if (!enabled || !unlocked || scene === 'pause' || document.hidden) {
+    if (fresh || !audible() || audio?.state === 'closed') {
       fade(mix);
       mix = null;
-      if (audio) sleepTimer = setTimeout(() => audio.suspend().catch(() => {}), 80);
+    }
+    if (!audible()) {
+      const context = audio;
+      if (context?.state === 'running' && (!enabled || document.hidden)) {
+        sleepTimer = setTimeout(() => {
+          if ((!enabled || document.hidden) && context === audio && context.state === 'running') {
+            context.suspend().catch(() => {});
+          }
+        }, 80);
+      }
       return;
     }
-    if (!audio) {
+    if (!audio || audio.state === 'closed') {
       try {
         audio = new (window.AudioContext || window.webkitAudioContext)();
         bell = audio.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .24, .09, .17, 0, .045]));
       } catch {
+        audio = null;
         return; // Browsers without Web Audio can still play.
       }
     }
-    audio.resume().catch(() => {});
+    if (audio.state !== 'running') audio.resume().catch(() => {});
     if (!mix) {
       mix = audio.createGain();
       mix.connect(audio.destination);
     }
-    if (scene === 'end') return;
+    if (scene === 'end' || scene === 'review') return;
     music = audio.createGain();
     music.connect(mix);
     next = audio.currentTime + .04;
@@ -132,9 +145,16 @@
       case 'drop':
         note(mix, 'triangle', 74, now, .21, .10, 49);
         break;
+      case 'rough':
       case 'land':
-        note(mix, 'sine', 57, now, .24, .23, 29);
-        note(mix, 'triangle', 68, now, .078, .10, 63);
+        if (event === 'rough') {
+          note(mix, 'sine', 53, now, .17, .24, 31);
+          note(mix, 'triangle', 69, now + .023, .064, .07, 38);
+          note(mix, 'sine', 42, now + .089, .13, .09, 28);
+        } else {
+          note(mix, 'sine', 62, now, .2, .18, 42);
+          note(mix, 'triangle', 71, now, .068, .095, 67);
+        }
         if (kind === 'gold') chime([86, 90], .06, .07, .06);
         else if (kind === 'candy') {
           note(mix, 'sine', 83, now + .05, .22, .09, 95);
@@ -165,14 +185,37 @@
       case 'rescue':
         chime([74, 79, 83, 88], .072, .11, .03);
         break;
+      case 'melt':
+        // Ice cracking upward, then a soft settling chime.
+        for (let i=0;i<4;i++) note(mix,'triangle',88-i*5,now+i*.045,.09,.06,72-i*8);
+        chime([81, 88], .077, .07, .2);
+        break;
+      case 'bell':
+        chime([93, 100], .055, .09);
+        break;
+      case 'bellCrash':
+        // Comic cascade of bells as the tower gives way.
+        for (let i=0;i<7;i++) note(mix,bell,88-((i*3)%9),now+i*.052,.3,.055,80-i*6);
+        chime([74, 69, 64], .085, .085, .38);
+        break;
+      case 'coldWind':
+        // A short low gust, then a high whistle tail.
+        for (let i=0;i<4;i++) note(mix,'triangle',52+i*3,now+i*.055,.42,.05,40+i*2);
+        note(mix,'sine',84,now+.1,.34,.045,79);
+        break;
+      case 'listDone':
+        chime([74, 78, 81, 86, 88], .068, .105);
+        chime([86, 90, 93], .055, .078, .38);
+        break;
       case 'save':
         note(mix, 'triangle', 55, now, .32, .12, 81);
         chime([78, 81, 86, 93], .09, .1, .22);
         chime([90, 93], .08, .074, .74);
         break;
       case 'miss':
-        note(mix, 'triangle', 66, now, .31, .146, 59);
-        note(mix, 'triangle', 57, now + .16, .51, .16, 43);
+        note(mix, 'triangle', 73, now, .32, .12, 49);
+        note(mix, 'sine', 49, now + .12, .24, .24, 24);
+        note(mix, 'triangle', 57, now + .34, .22, .09, 37);
         break;
       case 'collapse': {
         // Collapse grade rides the streak slot: 1 light, 2 tumble, 3 avalanche.
@@ -199,8 +242,8 @@
   window.Bells = {
     unlock() {
       unlocked = true;
-      if (!enabled || scene === 'pause' || document.hidden) return;
-      if (!mix) sync();
+      if (!audible()) return;
+      if (!mix || audio.state === 'closed') sync();
       else if (audio.state !== 'running') audio.resume().catch(() => {});
     },
     setEnabled(value) {
@@ -208,13 +251,14 @@
       enabled = value;
       sync();
     },
-    scene(value) {
-      if (scene === value) return;
-      if (scene !== 'pause' && value !== 'pause') beat = 0;
+    scene(value, fresh = false) {
+      if (scene === value && !fresh) return;
+      if (fresh || (scene !== 'pause' && value !== 'pause')) beat = 0;
       scene = value;
-      sync();
+      sync(fresh);
     },
     fx
   };
-  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('visibilitychange', () => sync());
+  window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
 })();

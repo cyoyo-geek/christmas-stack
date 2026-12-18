@@ -1,5 +1,6 @@
 const catalogue = [
   ['christmas-stack','圣诞叠叠乐','经典冲榜，或在惊魂平衡中迎着暴雪叠礼盒。','技巧','堆叠 物理 圣诞节 恐怖 礼物',-1],
+  ['iron-hoop','飞驰滚铁环','穿过灯市，跃过横杆，集齐九枚铜钱开启风火冲刺。','技巧','滚铁环 竞速 跑酷 铜钱 跳跃 国风',6,true],
   ['spring-ink','春联别沾墨','落笔迎春，别让小橘猫抢先盖章。','休闲','写春联 毛笔 猫咪 书法',0],
   ['chalk-dash','课间大闪避','盯住飞来的粉笔，从缝隙里闪过去！','反应','躲粉笔 学校 闪躲',1,true],
   ['autumn-yard','扫秋叶','挥动竹扫帚，把江南小院的秋色扫作一堆。','休闲','落叶 银杏 庭院 解压',2,true],
@@ -13,7 +14,7 @@ let saved=new Set(), category='全部', current=0, favourites=false;
 try { saved=new Set(JSON.parse(storage('cyoyo.saved')||'[]').filter(id=>catalogue.some(g=>g.id===id))); }catch{}
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const link=game=> './'+game.id+'/';
-const artwork=game=>game.cover<0 ?
+const artwork=game=>game.id==='iron-hoop' ? '<span class="cover festival"></span>' : game.cover<0 ?
   '<span class="cover winter"><img src="./christmas-stack/art/sleigh.webp" alt=""></span>' :
   '<span class="cover" style="--x:'+(game.cover%2)*100+'%;--y:'+Math.floor(game.cover/2)*50+'%"></span>';
 function select(n){
@@ -33,21 +34,22 @@ function toggle(id){
   render();
 }
 const filters=['全部','3D','休闲','反应','技巧'];
+const tr = x => (window.t ? window.t(x) : x);
 for (const name of filters){
-  const btn=document.createElement('button');btn.textContent=name;
-  btn.onclick=()=>{category=name;favourites=false;render()};
+  const btn=document.createElement('button');btn.textContent=name;btn.dataset.cat=name;
+  btn.onclick=()=>{category=btn.dataset.cat;favourites=false;render()};
   $('nav').append(btn);
 }
 function render(){
   const query=$('input').value.trim().toLowerCase();
   const subset=catalogue.filter(g=>(!favourites||saved.has(g.id)) &&
     (category==='全部'||g.category===category||(category==='3D'&&g.three)) &&
-    [g.name,g.desc,g.category,g.keywords,g.id,g.three?'3d':''].join(' ').toLowerCase().includes(query));
+    [g.name,g.desc,g.category,g.keywords,g.id,g.three?'3d':'',tr(g.name),tr(g.desc),tr(g.category),tr(g.keywords)].join(' ').toLowerCase().includes(query));
   $('#featured').hidden=!!query||favourites||category!=='全部';
   $('#saved').setAttribute('aria-pressed',favourites);
   $('#count').textContent=saved.size;
   $('small').textContent=subset.length;
-  $('nav').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',!favourites&&btn.textContent===category));
+  $('nav').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',!favourites&&btn.dataset.cat===category));
   $('#empty').hidden=!!subset.length;
   $('#empty p').textContent=favourites&&!saved.size?'点一下爱心，把喜欢的游戏放在这里。':'没找到匹配的游戏';
   $('#games').replaceChildren();
@@ -71,4 +73,5 @@ $('#reset').onclick=()=>{category='全部';favourites=false;$('input').value='';
 $('#random').onclick=()=>{const pool=[...document.querySelectorAll('article a')]; if(!pool.length)return $('#reset').click(); pool[Math.floor(Math.random()*pool.length)].click()};
 $('input').oninput=render;
 window.addEventListener('pageshow',render);
+window.addEventListener('cyoyo:langchange',render);
 select(0);render();

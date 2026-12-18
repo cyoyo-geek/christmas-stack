@@ -1,1 +1,68 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>消烦恼 · 云霞清心局</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script></head><body data-tile="5"><main><header><a href="../" class="back">↖ 回大厅</a><div class="wordmark">晚霞清心局 <span>✦</span></div><div class="record">最高分 <b id="best">0</b></div></header><section class="stage"><div class="sky"><div class="sun"></div><div class="haze h1"></div><div class="haze h2"></div><div class="star s1">✦</div><div class="star s2">✧</div><div class="mountains"></div><canvas id="world"></canvas><div class="fallback" id="fallback"></div><div class="hud"><div>剩余时间 <b id="time">45</b><i>秒</i></div><div>好心情 <b id="score">0</b></div><div>连晴 <b id="combo">0</b> ✦</div></div><button class="sound" id="sound">♫ 静音</button><div class="targets" id="targets"></div><div class="effects" id="effects"></div><div class="modal" id="modal"><div class="modalcard"><div class="stamp">✿ 云霞清心 ✿</div><h1 id="title">消烦恼</h1><p id="desc">烦恼通知压住了云朵小怪！<br>时间内点掉坏心情，千万别点「福气」。</p><div class="levels" id="levels"><button data-sec="30">轻松 · 30秒</button><button data-sec="45" class="picked">标准 · 45秒</button><button data-sec="60">挑战 · 60秒</button></div><button class="primary" id="start">开始清云霞</button><small>连击会召来晴天爆发，点错福气会扣分</small></div></div><div class="pauseveil hidden" id="pauseveil"><div>先歇歇 ☁<button id="resume">继续</button></div></div></div></section><footer><span>点紫云，留福气</span><div><button id="pause">Ⅱ 暂停</button><button id="restart">↻ 重开</button></div></footer></main><script type="module" src="game.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="../i18n/core.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a2144">
+  <title>消烦恼</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <a href="../"><span aria-hidden="true">‹</span> 回大厅</a>
+    <div class="top-actions"><button id="sound" aria-pressed="false">静音</button><button id="pause" disabled>暂停</button></div>
+  </header>
+  <section class="heading">
+    <h1>消烦恼</h1>
+    <div class="record">最好 <b id="best">0</b></div>
+  </section>
+  <section class="stage" id="stage" aria-label="云霞上空" data-state="menu">
+    <div class="sun" aria-hidden="true"></div>
+    <div class="landscape" aria-hidden="true"></div>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div class="hud">
+      <div class="counters">
+        <div><span>好心情</span><b id="score">0</b></div>
+        <div><span>连击</span><b id="combo">0</b></div>
+        <div><span>剩余秒数</span><b id="time">45</b></div>
+      </div>
+      <div class="pressure" id="pressure">
+        <div><span>积压通知</span><b id="pressure-value">0%</b></div>
+        <div class="pressure-track"><i></i></div>
+      </div>
+    </div>
+    <div class="playfield" id="playfield">
+      <div id="targets"></div>
+      <canvas id="trail" aria-hidden="true"></canvas>
+      <div id="effects" aria-hidden="true"></div>
+    </div>
+    <div class="backlog" id="backlog" aria-hidden="true"></div>
+    <div class="status" id="status" role="status">划过紫云，留下金色福气</div>
+    <div class="sunflash" aria-hidden="true"></div>
+    <div class="modal" id="modal" hidden>
+      <section class="card" aria-labelledby="title">
+        <span class="result-icon" id="result-icon" aria-hidden="true">☼</span>
+        <h2 id="title"></h2><p id="desc"></p>
+        <dl id="result" hidden>
+          <div><dt>好心情</dt><dd id="total">0</dd></div>
+          <div><dt>消去</dt><dd id="popped">0</dd></div>
+          <div><dt>最高连击</dt><dd id="longest">0</dd></div>
+        </dl>
+      </section>
+    </div>
+  </section>
+  <footer>
+    <div class="levels" id="levels" aria-label="选择时长">
+      <button data-sec="30" aria-pressed="false">30 秒</button>
+      <button data-sec="45" aria-pressed="true">45 秒</button>
+      <button data-sec="60" aria-pressed="false">60 秒</button>
+    </div>
+    <button id="sunny" hidden disabled><span aria-hidden="true">☼</span><span id="sunny-label">晴天 0/8</span><kbd>空格</kbd><i></i></button>
+    <div class="actions"><button id="start">开始清云 <span aria-hidden="true">→</span></button><button id="restart" hidden>重开</button></div>
+  </footer>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>

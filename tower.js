@@ -56,13 +56,24 @@
       this.resize();
     }
     resize() {
-      const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+      const {width: w, height: h} = this.canvas.getBoundingClientRect();
       const unit = Math.min(w / 222, h / 274);
-      if (!unit) return;
-      this.W = this.canvas.width = Math.round(w / unit);
-      this.H = this.canvas.height = Math.round(h / unit);
+      const density = Math.min(2, window.devicePixelRatio || 1);
+      const width = Math.round(w * density), height = Math.round(h * density);
+      if (!unit || !width || !height || (w === this.cssWidth && h === this.cssHeight && density === this.density)) return false;
+      this.cssWidth = w;
+      this.cssHeight = h;
+      this.density = density;
+      this.W = w / unit;
+      this.H = h / unit;
+      this.canvas.width = width;
+      this.canvas.height = height;
       this.g.imageSmoothingEnabled = false;
-      if (this.boxes) this.paint();
+      return true;
+    }
+    beginFrame() {
+      this.g.setTransform(this.canvas.width / this.W, 0, 0, this.canvas.height / this.H, 0, 0);
+      this.g.clearRect(0, 0, this.W, this.H);
     }
     start() {
       this.boxes = [{ x: 0, w: START_WIDTH, i: -1 }];
@@ -164,7 +175,7 @@
           }
           break;
       }
-      this.paint();
+      if (this.phase !== 'over') this.paint();
     }
     land() {
       const support = last(this.boxes), gift = this.gift;
@@ -189,7 +200,8 @@
       // Near miss: clipped, but only just — rewarding without breaking the bonus rule.
       const near = !perfect && d <= this.tolerance * 3.2;
       // Aim quality accumulates over landed boxes; miss never counts.
-      this.aimSum += Math.max(0, 1 - d / support.w);
+      const quality = Math.max(0, 1 - d / support.w);
+      this.aimSum += quality;
       this.aimCount++;
       // A golden bell gifts an extra streak step when nailed perfectly.
       const gold = perfect && gift.kind === 'gold';
@@ -226,13 +238,13 @@
         this.dispatch('rescue');
       }
       if (this.level % 25 === 0 && !this.quiet.matches) this.festival = 2.6;
-      if (this.boxes.length > 48) this.boxes.shift();
       this.phase = 'settle';
       // Every 5th perfect streak (skipping the triple-aligned bonus) lights up the sky.
       const milestone = perfect && this.streak % 5 === 0 && this.streak % 3 !== 0;
       if (milestone && !this.quiet.matches) this.festival = Math.max(this.festival, 1.6);
       this.scatter(gift, perfect, bonus, gift.kind);
-      this.dispatch(milestone ? 'streak' : bonus ? 'bonus' : perfect ? 'perfect' : near ? 'near' : 'land', gift.kind);
+      this.dispatch(milestone ? 'streak' : bonus ? 'bonus' : perfect ? 'perfect' : near ? 'near' : 'land',
+        gift.kind, perfect ? 1 : quality);
     }
     // Average aim quality across landed boxes, 0..1. Used for the end-of-run grade.
     accuracy() {
@@ -442,13 +454,13 @@
         r(-3, 3, 7, 1, '#e8b98a');
       }
     }
-    platform(x, y) {
+    platform(x, y, depth = this.H - y) {
       const l = Math.round(x - START_WIDTH / 2);
       const r = (a,b,w,h,c) => this.rect(l+a,y+b,w,h,c);
       // The cap of the chimney is the landing pad. The masonry continues below the frame.
-      r(7, 17, 70, this.H, ink);
-      r(9, 17, 66, this.H, '#542242');
-      for (let row = 0; row * 8 + y + 19 < this.H; row++) {
+      r(7, 17, 70, Math.max(0, depth - 17), ink);
+      r(9, 17, 66, Math.max(0, depth - 17), '#542242');
+      for (let row = 0; row * 8 + 19 < depth; row++) {
         const dy = 19 + row * 8;
         for (let j = 9 - (row%2)*8; j < 75; j+=17) {
           const a = Math.max(9,j), w = Math.min(75,j+16) - a;
@@ -459,8 +471,8 @@
         }
       }
       r(9, 19, 66, 4, '#45112b86');
-      r(64, 19, 11, this.H, '#2b0a3566');
-      r(9, 19, 2, this.H, '#ffb1734f');
+      r(64, 19, 11, Math.max(0, depth - 19), '#2b0a3566');
+      r(9, 19, 2, Math.max(0, depth - 19), '#ffb1734f');
       r(2, 1, 80, 18, ink);
       r(4, 8, 76, 9, '#763538');
       r(4, 9, 76, 5, '#ad5638');
@@ -536,9 +548,52 @@
       for (const dx of [-4, 1, 5]) this.rect(Math.round(cx + dx), topY + 5, 1, 2, '#3a1030');
       g.globalAlpha = 1;
     }
+    reviewScene() {
+      let left = -START_WIDTH / 2, right = START_WIDTH / 2;
+      for (const box of this.boxes) {
+        left = Math.min(left, box.x - box.w / 2);
+        right = Math.max(right, box.x + box.w / 2);
+      }
+      return {
+        left, right, top: -this.level * STEP, bottom: 40,
+        topX: last(this.boxes).x, baseX: 0, scale: () => 1,
+        draw: (visibleTop, visibleBottom) => {
+          if (visibleBottom > 0) this.platform(0, 0, visibleBottom);
+          const first = Math.max(1, Math.floor(-visibleBottom / STEP));
+          const end = Math.min(this.level, Math.ceil(-visibleTop / STEP) + 1);
+          for (let i = first; i <= end; i++) {
+            const box = this.boxes[i];
+            this.box(box.x, -(i - 1) * STEP, box.w, box.i, false, box.kind);
+          }
+        }
+      };
+    }
+    paintReview(view, progress) {
+      const smooth = value => {
+        const t = Math.max(0, Math.min(1, value));
+        return t * t * (3 - 2 * t);
+      };
+      const sweep = smooth(progress / .66), zoom = smooth((progress - .66) / .34);
+      const overview = Math.min(view.scale(), this.W * .84 / (view.right - view.left),
+        this.H * .7 / (view.bottom - view.top));
+      const close = view.scale() * 1.2;
+      const scale = close + (overview - close) * zoom;
+      const followX = view.topX + (view.baseX - view.topX) * sweep;
+      const followY = view.top + (view.bottom - view.top) * sweep;
+      const overviewY = view.bottom - this.H * .35 / overview;
+      const x = followX + ((view.left + view.right) / 2 - followX) * zoom;
+      const y = followY + (overviewY - followY) * zoom;
+      this.beginFrame();
+      this.g.save();
+      this.g.translate(this.W / 2, this.H / 2);
+      this.g.scale(scale, scale);
+      this.g.translate(-x, -y);
+      view.draw(y - this.H / (2 * scale), y + this.H / (2 * scale));
+      this.g.restore();
+    }
     paint() {
       const g = this.g;
-      g.clearRect(0,0,this.W,this.H);
+      this.beginFrame();
       const animate = !this.quiet.matches;
       // Avalanche shake: a short decaying pixel jitter, ceiling only on tiers 2/3.
       const shake = animate && this.fall && this.fall.age < .62
@@ -555,14 +610,14 @@
       const base = Math.round(anchor + rise);
       const topY = base - this.level * STEP;
       if (base < this.H) this.platform(left, base);
-      const start = Math.max(1, this.level - Math.ceil(this.H/STEP), this.level - this.boxes.length + 1);
+      const start = Math.max(1, this.level - Math.ceil(this.H/STEP));
       const settling = animate && this.phase === 'settle';
       // Top boxes peel away as their debris takes flight; render-only skip.
       const peeled = this.fall?.peel ? Math.min(this.fall.peel, Math.floor(this.fall.age / .03)) : 0;
       let lower = 0;
       for (let i=start; i<=this.level; i++) {
         if (peeled && i > this.level - peeled) continue;
-        const box = this.boxes[this.boxes.length - 1 - this.level + i];
+        const box = this.boxes[i];
         const wave = settling ? impulse(this.t, this.level - i) : 0;
         const top = Math.round(4.5 * wave);
         const slip = box.w >= 6 ? Math.round(wave * this.dir * Math.min(2.7, 1.1 + Math.abs(this.offset) * .05)) : 0;

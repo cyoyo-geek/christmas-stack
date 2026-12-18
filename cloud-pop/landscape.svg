@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="far" x2="0" y2="1"><stop stop-color="#bea5df"/><stop offset="1" stop-color="#765aa6"/></linearGradient>
+    <linearGradient id="near" x2="0" y2="1"><stop stop-color="#a782bd"/><stop offset="1" stop-color="#3d3b80"/></linearGradient>
+    <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#ffe1c7" stop-opacity=".88"/><stop offset="1" stop-color="#c9a8de" stop-opacity="0"/></linearGradient>
+    <linearGradient id="foreground" x2="0" y2="1"><stop stop-color="#9f8cd7"/><stop offset="1" stop-color="#5c57a6"/></linearGradient>
+    <linearGradient id="haze"><stop stop-color="#f7c4d8" stop-opacity="0"/><stop offset=".4" stop-color="#ffe2d4" stop-opacity=".63"/><stop offset="1" stop-color="#f7c4d8" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g fill="url(#haze)">
+    <path d="M0 275Q148 261 259 252Q330 245 434 267Q358 285 0 275Z"/>
+    <path d="M383 383Q505 360 565 361Q632 345 896 360Q788 386 660 390Q550 382 383 383Z"/>
+    <path d="M0 412Q112 389 187 387Q259 389 340 403Q317 417 0 412Z"/>
+  </g>
+  <path fill="url(#far)" d="M0 502Q49 471 80 472L165 406Q185 391 202 415L267 487 319 469 411 344Q428 326 450 357L527 441 553 436 596 460 666 403Q685 385 707 407L775 448 813 417 852 439 900 402V640H0Z" opacity=".7"/>
+  <g fill="url(#mist)">
+    <path d="m393 372 19-28q16-17 39 14l47 54-45-23-11 12-16-31z"/>
+    <path d="m150 418 15-12q18-15 36 9l29 32-37-14-18 13-10-12z"/>
+    <path d="m660 410 8-8q17-18 39 5l20 11-18 1-12 12-18-16z"/>
+  </g>
+  <path fill="url(#near)" d="M0 506Q65 507 121 535Q159 551 205 529Q278 497 335 517Q403 548 456 515Q503 480 557 508Q621 536 665 486Q714 442 755 487Q803 534 900 473V640H0Z"/>
+  <path fill="url(#mist)" opacity=".66" d="M0 540Q202 502 411 548Q527 558 659 527Q757 501 900 538V573Q789 577 673 566Q547 596 400 577Q171 535 0 576Z"/>
+  <path fill="url(#foreground)" d="M0 586Q27 561 57 578Q74 551 118 575Q159 546 225 579Q264 565 309 582Q367 570 389 591Q438 579 470 595Q518 560 559 582Q594 547 638 574Q660 557 690 583Q721 564 760 579Q821 548 858 583Q880 568 900 572V640H0Z"/>
+  <path fill="none" stroke="#ffe9de" stroke-opacity=".39" stroke-width="3" d="M16 585q19-15 42-3m16-6q21-16 43-1m49 1q25-19 57 4m296 8q20-12 41-4m30-7q20-15 44-3m132 7q38-21 65-1"/>
+</svg>

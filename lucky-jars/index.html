@@ -1,14 +1,19 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>敲福罐</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script></head>
-<body data-tile="3" data-webgl><main>
-<header><a href="../">‹ 回大厅</a><span>新春庙会</span><nav><button id="sound" aria-pressed="true">音效 开</button><button id="pause" disabled>暂停</button></nav></header>
-<section class="heading"><div><p>迎新纳福</p><h1>敲福罐</h1></div><div class="stats"><div>得分<strong id="score">0</strong></div><div>剩余<strong id="time">30.0</strong></div><div>最高<strong id="best">0</strong></div></div></section>
-<section class="stage" id="stage" aria-label="庙会展台">
-<div id="world" aria-hidden="true"></div><div id="targets"></div><div id="notice" role="status"></div>
-<div id="overlay" class="overlay"><section class="card" aria-labelledby="title">
-<h2 id="title">开罐迎福</h2><p id="desc">敲碎红金福罐，连击加分。<br>误敲青罐会扣分并中断连击。</p>
-<fieldset id="levels"><legend>选择难度</legend><label><input type="radio" name="level" value="easy">悠闲</label><label><input type="radio" name="level" value="normal" checked>热闹</label><label><input type="radio" name="level" value="hard">闹翻天</label></fieldset>
-<div class="actions"><button id="start">敲起来</button><button id="restart" hidden>重新开始</button></div>
-</section></div></section>
-<footer><span>敲红金福罐，避开青罐</span><b id="combo">连击 0</b></footer>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+  <script src="../i18n/core.js" defer></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3b0c15"><title>敲福罐</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script></head>
+<body data-webgl><main>
+<div id="world" aria-hidden="true"></div><div id="targets" aria-label="福罐展台"></div><div id="fx" aria-hidden="true"></div>
+<header><a href="../">‹ 回大厅</a><nav><span>最高 <b id="best">0</b></span><button id="sound" aria-pressed="true">音效 开</button><button id="pause" disabled>暂停</button></nav></header>
+<section class="marquee"><h1>敲福罐</h1><div id="mission"><b id="wave">三场锣鼓</b><span id="goal">敲红抢金，青罐勿碰</span><progress id="progress" value="0" max="1" aria-label="本波福罐进度"></progress></div><div class="stats"><span>得分 <b id="score">0</b></span><span>剩余 <b id="time">36.0</b></span></div></section>
+<div id="notice" role="status"></div>
+<footer>
+<div class="legend"><span><i class="red"></i>红罐 +10</span><span><i class="gold"></i>金罐 +25</span><span><i class="jade"></i>青罐 −12</span></div>
+<div class="chain"><b id="combo">连击 0</b><span id="heat-label">狂热</span><progress id="heat" value="0" max="6" aria-label="狂热进度"></progress></div>
+</footer>
+<div id="overlay"><section id="panel" aria-label="游戏菜单">
+<h2 id="title" hidden></h2><p id="desc" hidden></p>
+<fieldset id="levels" aria-label="难度"><label><input type="radio" name="level" value="easy">悠闲</label><label><input type="radio" name="level" value="normal" checked>热闹</label><label><input type="radio" name="level" value="hard">闹翻天</label></fieldset>
+<button id="start">开锣敲罐</button><button id="restart" hidden>重新开锣</button>
+</section></div>
 </main><script type="module" src="game.js"></script></body></html>

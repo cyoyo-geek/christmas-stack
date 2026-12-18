@@ -94,3 +94,27 @@ article button.circle{top:7px;right:7px;width:32px;height:32px}article button sv
 @media(max-width:500px){#featured{aspect-ratio:1.07}.bar nav{width:100%;justify-content:space-between}.lead{padding:16px}.arrows{bottom:16px}#summary{font-size:12px}#art{bottom:30%}#art .winter img{margin-bottom:1%;width:78%}}
 @media(max-width:370px){.top{gap:10px}.brand>span{font-size:19px}.brand img{width:34px}#count{display:none}.top .mint{padding-inline:11px}nav button{padding:6px 10px}.heroActions{margin-top:10px}#summary{max-width:24em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.festival{background:url(../iron-hoop/festival.webp) center/cover no-repeat}
+.info h3,.lead h1{overflow-wrap:anywhere}
+.bar nav{flex-wrap:wrap}
+@media(max-width:940px){.top{flex-wrap:wrap}.bar{flex-wrap:wrap}}
+@media(max-width:540px){
+  .top{gap:10px}.top .mint{font-size:12px;padding:9px 11px}
+  .bar nav{gap:2px;justify-content:flex-start}.bar nav button{padding:7px 10px}
+  html:not(:lang(zh)) .heroActions .mint{padding:10px 14px}
+  html:not(:lang(zh)) h1{font-size:clamp(22px,6.5vw,31px)}
+  html:not(:lang(zh)) #featured{aspect-ratio:auto;min-height:365px}
+  html:not(:lang(zh)) #summary{max-width:100%;white-space:normal}
+}
+@media(max-width:374px){.top .mint svg,#saved svg{display:none}.bar nav button{font-size:13px;padding:7px 8px}}
+
+@media(max-width:390px){
+  .heroActions{gap:6px}
+  html:not(:lang(zh)) .heroActions .mint{padding-inline:10px;font-size:13px}
+  html:not(:lang(zh)) .heroActions .mint svg{display:none}
+  #like,.arrows .circle{width:34px;height:34px}
+  .arrows{right:12px;gap:6px}
+  .heroActions .mint{max-width:calc(100% - 117px);white-space:normal;text-align:center;line-height:1.15}
+  .top #cyoyoLangWrap{margin-left:auto}
+}

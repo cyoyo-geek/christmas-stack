@@ -10,7 +10,7 @@
   const clamp = n => Math.max(0, Math.min(1, n));
   let w, h, stars, snow, meteor, frame;
   let altitude = 0, time = 0, last = 0, nextMeteor = 6, nextVeil = 0;
-  let storm = null, strike = -10;
+  let storm = null, strike = -10, nightLights = false, nightLevel = 0;
   const sky = document.getElementById('sky');
   const palettes = [
     ['#04062a','#0e2562','#413b98','#df699e'],
@@ -20,15 +20,24 @@
     ['#020319','#111456','#453393','#9e98fb']
   ];
   function palette() {
-    if (!altitude && !storm) { sky.style.background=''; return; }
+    if (!altitude && !storm && !nightLights) { sky.style.background=''; return; }
     const stage = altitude<5 ? 0 : altitude<10 ? 1 : altitude<16 ? 2 : altitude<25 ? 3 : 4;
-    const colors = storm?.scary ? ['#070417','#150f32','#3b2354','#a44667'] :
+    const colors = nightLights ? ['#01030f','#0a0a2c','#241352','#7a2f7a'] :
+      storm?.scary ? ['#070417','#150f32','#3b2354','#a44667'] :
       storm?.calm ? palettes[2] : palettes[stage];
     sky.style.background='linear-gradient('+colors.join(',')+')';
   }
   window.setStorm = value => {
     storm=value;
     strike=-10;
+    palette();
+    if (reduced.matches) draw(0);
+  };
+  // Danger-triggered night lights. Level only drives the blink rate.
+  window.setNightLights = (value, level = 0) => {
+    if (nightLights === value && nightLevel === level) return;
+    nightLights=value;
+    nightLevel=level;
     palette();
     if (reduced.matches) draw(0);
   };
@@ -229,6 +238,34 @@
     ctx.globalAlpha=1;
   }
 
+  // A sagging string of fairy lights across the top of the sky. The higher
+  // the tower, the faster the bulbs chase, mirroring the danger beat.
+  function stringLights() {
+    if (!nightLights) return;
+    const colors=['#ff4d5e','#ffd34e','#5cff9d','#66b3ff','#ff7ae0'];
+    const sag=h*.085, y0=h*.055;
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='#181c46';
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    for (let x=0;x<=w;x+=3) {
+      const y=y0+sag*Math.sin(Math.PI*x/w);
+      if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    const count=Math.max(8,Math.round(w/9));
+    const speed=2.4+Math.min(6,nightLevel*.22);
+    for (let i=0;i<=count;i++) {
+      const x=Math.round(i*w/count), y=Math.round(y0+sag*Math.sin(Math.PI*x/w));
+      const blink=(Math.sin(time*speed+i*1.7)+1)/2;
+      ctx.globalAlpha=.35+.65*blink;
+      ctx.fillStyle=colors[i%colors.length];
+      ctx.fillRect(x-1,y,3,3);
+      if (blink>.82) { ctx.globalAlpha=.2; ctx.fillRect(x-2,y-1,5,5); }
+    }
+    ctx.globalAlpha=1;
+  }
+
   function draw(dt) {
     if (!w || !h) return;
     time += dt;
@@ -236,6 +273,7 @@
     aurora();
     horizon();
     starlight();
+    stringLights();
     ctx.fillStyle = '#f1fbff';
     for (const flake of snow) {
       flake.y += flake.vy * dt;

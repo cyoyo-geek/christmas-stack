@@ -2,14 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script src="../i18n/core.js" defer></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8cd89">
-  <meta name="description" content="粉笔精灵又在捣蛋啦！在国风学堂里左右闪避，三次擦边赢护盾。">
+  <meta name="description" content="猫教头来查课了！左右侧闪、低头躲板擦，极限闪避三次获得护盾。">
   <title>课间大闪避</title>
   <link rel="icon" href='data:image/svg+xml,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><text y="83" font-size="88">✏️</text></svg>'>
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./game.js"></script>
-<link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script></head>
+<link rel="stylesheet" href="../lobby/games.css"><script type="module" src="../lobby/compat.js"></script><script type="module" src="./game.js"></script></head>
 <body data-webgl>
   <svg xmlns="http://www.w3.org/2000/svg" id="defs" aria-hidden="true">
     <symbol id="back" viewBox="0 0 32 32"><path d="M15 7 6 16l9 9M7 16h19"/></symbol>
@@ -22,7 +22,8 @@
     <symbol id="play" viewBox="0 0 32 32"><path d="M8 5v22l19-11Z" fill="currentColor"/></symbol>
   </svg>
   <main>
-    <canvas id="stage" aria-label="课间大闪避。左右移动躲开粉笔预警圈，擦边三次获得护盾。" tabindex="-1"></canvas>
+    <canvas id="stage" aria-label="课间大闪避。左右移动躲粉笔，低头躲板擦。" tabindex="-1"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
     <div id="bar">
       <a href="../" class="round" aria-label="返回大厅" title="返回大厅"><svg><use href="#back"/></svg></a>
       <div class="best"><svg><use href="#crown"/></svg><span>最高分</span><b id="best">0</b></div>
@@ -31,19 +32,22 @@
       <button id="pause" class="round" aria-label="暂停游戏" hidden><svg><use href="#hold"/></svg></button>
     </div>
     <div id="intro">
-      <h1>课间大闪避</h1>
+      <h1>课间<span>大闪避</span><i>!</i></h1>
       <button id="start" class="play"><svg><use href="#play"/></svg>开始闪避</button>
-      <div class="tips"><span>移动鼠标或按 <kbd>←</kbd> <kbd>→</kbd> 键</span><span>按住屏幕，左右滑动</span></div>
+      <div class="tips"><span>鼠标或 ← → 侧闪 · 空格低头</span><span>左右滑动闪避 · 点按按钮低头</span></div>
     </div>
-    <div id="hud" hidden><div><span>得分</span> <b id="score">0</b></div><div id="hearts" aria-label="生命"></div><div><span>护盾</span> <b id="charge">◇ ◇ ◇</b></div></div><div id="live" aria-live="polite"></div>
+    <div id="hud" hidden><div><span>得分</span> <b id="score">0</b></div><div id="hearts" aria-label="生命"></div><div><span>护盾</span> <b id="charge">◇ ◇ ◇</b></div></div><div id="chapter" hidden></div>
+    <button id="duck" hidden><svg viewBox="0 0 32 20"><path d="m6 3 10 7L26 3M6 10l10 7 10-7"/></svg>低头</button>
+    <div id="cue" hidden></div>
+    <div id="live" aria-live="polite"></div>
     <dialog id="sheet" aria-labelledby="headline">
       <div class="paper">
         <button class="round" id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
         <h2 id="headline"></h2>
         <section id="rules">
-          <p>左右移动，躲开地上的<b>红色预警圈</b>。被粉笔砸到会掉一颗心。</p>
-          <p>躲过一支得 <b>10 分</b>，贴着圈边闪开得 <b>30 分</b>。擦边三次，护盾帮你挡一次！</p>
-          <p class="tips"><span>鼠标移动或方向键闪避，空格暂停</span><span>手指按住屏幕左右滑动</span></p>
+          <p>看到<b>红圈</b>就向侧面闪开，圈变绿才安全。板擦横扫时，等提示亮起再<b>低头</b>。</p>
+          <p>躲过一支得 <b>10 分</b>，擦边或最后一刻闪开得 <b>30 分</b>。擦边三次，护盾帮你挡一次！</p>
+          <p class="tips"><span>鼠标或 ← → 侧闪，空格低头，P 暂停</span><span>左右滑动，点右下角低头</span></p>
           <button class="play" id="ok">知道啦</button>
         </section>
         <section id="pausePanel" hidden>

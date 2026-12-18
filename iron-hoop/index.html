@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a3646">
+  <title>飞驰滚铁环</title>
+  <link rel="icon" href="../lobby/mark.svg">
+  <link rel="stylesheet" href="../lobby/games.css">
+  <link rel="stylesheet" href="./style.css">
+  <script src="../i18n/core.js" defer></script>
+  <script type="module" src="../lobby/compat.js"></script>
+  <script type="module" src="./game.js"></script>
+</head>
+<body data-webgl>
+  <main>
+    <canvas id="course" tabindex="-1" aria-label="飞驰滚铁环"></canvas>
+    <div id="lines"></div>
+    <div id="cover"></div>
+    <header>
+      <a href="../" aria-label="返回大厅"><svg viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></svg></a>
+      <strong id="record"><span>最高分</span> <b id="best">0</b></strong>
+      <button id="sound" aria-label="关闭声音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9Z" fill="currentColor"/><path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path id="mute" d="m17 10 5 5m0-5-5 5"/></svg></button>
+      <button id="help" aria-label="玩法说明"><svg viewBox="0 0 24 24"><path d="M7 8c0-6 10-6 10 0 0 4-5 3-5 7M12 19v.5"/></svg></button>
+      <button id="pause" aria-label="暂停游戏" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+    </header>
+    <section id="intro">
+      <h1><span>飞驰</span>滚铁环</h1>
+      <div class="cta">
+        <button class="primary" id="start">出发</button>
+        <p class="instructions"><span>左右滑动换道，上滑跳跃</span><span>← → 换道，空格跳跃</span></p>
+      </div>
+    </section>
+    <section id="hud" hidden>
+      <div class="data"><b id="score">0</b><span id="dist">0 m</span><span id="hp"></span></div>
+      <div class="meter"><i></i><b id="coins">0 / 9</b><div><span id="power"></span></div></div>
+      <output id="call" hidden></output>
+      <aside><button id="left" aria-label="向左换道">‹</button><button id="right" aria-label="向右换道">›</button><button id="leap" aria-label="跳跃">↑</button></aside>
+    </section>
+    <dialog id="sheet" aria-labelledby="title">
+      <h2 id="title"></h2>
+      <div id="rules">
+        <p>左右换道躲木箱，遇到横杆就跳！</p>
+        <p>集齐九枚铜钱，铁环会加速，自动吸金并撞碎路障。</p>
+        <p class="instructions"><span>左右滑动换道，上滑跳跃</span><span>← → 换道，空格跳跃</span></p>
+      </div>
+      <div id="summary" hidden><b id="total"></b><dl>
+        <div><dt>里程</dt><dd id="length"></dd></div>
+        <div><dt>铜钱</dt><dd id="loot"></dd></div>
+        <div><dt>最高连收</dt><dd id="peak"></dd></div>
+      </dl></div>
+      <button class="primary" id="resume">继续游戏</button>
+      <button class="primary" id="again">再来一次</button>
+      <button id="restart">重新开始</button>
+      <a href="../">返回大厅</a>
+    </dialog>
+  </main>
+</body>
+</html>

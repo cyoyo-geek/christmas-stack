@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script src="./i18n/core.js" defer></script>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#070e37">
   <meta name="description" content="点一下，落一盒。连续三次完美对齐，礼盒就会变宽！来挑战你和朋友的圣诞礼物塔纪录。">
@@ -23,6 +24,7 @@
   <script defer src="./vendor/matter.min.js"></script>
   <script defer src="./balance.js"></script>
   <script defer src="./leaderboard.js"></script>
+  <script defer src="./feedback.js"></script>
   <script defer src="./game.js"></script>
 </head>
 <body>
@@ -48,6 +50,7 @@
     <symbol id="play" viewBox="0 0 13 15"><path d="M0 0h2v1h2v1h2v1h2v1h1v1h2v1h2v3h-2v1H9v1H8v1H6v1H4v1H2v1H0z"/></symbol>
     <symbol id="shine" viewBox="0 0 13 13"><path d="M6 0h1v3h1v1h1v1h1v1h3v1h-3v1H9v1H8v1H7v3H6v-3H5V9H4V8H3V7H0V6h3V5h1V4h1V3h1z"/></symbol>
     <symbol id="star" viewBox="0 0 13 13"><path d="M6 0h1v2h1v2h5v1h-1v1h-1v1h-1v3h1v2H9v-1H7v-1H6v1H4v1H2v-2h1V7H2V6H1V5H0V4h5V2h1z"/></symbol>
+    <symbol id="mail" viewBox="0 0 16 16"><path d="M0 3h16v10H0zm1 1v1l7 4 7-4V4zm0 2v5h14V6l-7 4z"/></symbol>
   </svg>
   <main id="app" data-screen="home">
     <div id="sky" aria-hidden="true">
@@ -65,6 +68,7 @@
         <span>最高<span class="recordLabel">纪录</span></span><strong><b id="high">0</b> 层</strong>
       </div>
       <nav aria-label="游戏设置">
+        <button class="pixel square" id="feedbackBtn" aria-label="问题反馈"><svg aria-hidden="true"><use href="#mail"/></svg></button>
         <button class="pixel square" id="audio" aria-label="关闭声音" aria-pressed="true"><svg aria-hidden="true"><use href="#volume"/></svg></button>
         <button class="pixel square" id="help" aria-label="玩法说明"><svg aria-hidden="true"><use href="#question"/></svg></button>
         <button class="pixel square" id="pause" aria-label="暂停游戏" hidden><svg aria-hidden="true"><use href="#bars"/></svg></button>
@@ -72,6 +76,7 @@
     </header>
     <section id="home" aria-label="游戏主界面">
       <a href="./lobby/" id="hub" class="outlined">‹ 游戏大厅</a>
+      <button id="seasonToggle" class="pixel" type="button" aria-pressed="false">☀ 惊魂难度 · 暖冬</button>
       <div class="title">
         <h1><img id="logo" src="./art/logo.webp" alt="圣诞叠叠乐" fetchpriority="high"></h1>
         <div class="subtitle" aria-hidden="true"><svg><use href="#star"/></svg>CHRISTMAS STACK<svg><use href="#star"/></svg></div>
@@ -109,9 +114,19 @@
         <div id="preview" class="outlined">下一盒<canvas id="nextGift" width="120" height="76"></canvas></div>
         <p id="conditions" class="outlined"></p>
         <p id="material" class="outlined"></p>
+        <p id="snowLine" class="outlined" hidden></p>
         <p id="countdown" class="outlined" hidden></p>
         <div id="drift" hidden aria-label="底座位置"><i></i></div>
-        <button id="rotate" class="pixel secondary">↻ 旋转</button>
+        <div id="nightTools">
+          <button id="rotate" class="pixel secondary">↻ 旋转</button>
+          <button id="melt" class="pixel secondary">❄ 消融 <b id="melts">2</b></button>
+        </div>
+        <ul id="giftList" aria-label="圣诞老人礼物清单"></ul>
+        <div id="wobble" aria-label="塔身摇晃值">
+          <span>摇晃 <b id="wobbleText">0</b></span>
+          <div id="wobbleMeter" data-level="low"><i></i></div>
+        </div>
+        <p id="shapeTip" class="outlined" hidden></p>
       </div>
     </section>
     <dialog id="dialog" aria-labelledby="heading">
@@ -126,7 +141,14 @@
             <li><em>金铃</em>完美算两连，<em>糖果</em>让下一盒变慢，<em>姜饼</em>让下一盒更容易对齐。</li>
             <li>每 4 盒会有一次<em>加速</em>，塔顶闪光提示，下一盒加速会提前预警。</li>
             <li>叠到 <em>8 层</em>且至少完美一次，驯鹿会接住一次落空的礼盒，让你重试。</li>
-            <li>每天都有新挑战。结算时以<em>随机昵称</em>参加全站得分榜。</li>
+            <li>每天都有新挑战，达成可得<em>得分 +20%</em>；连续 3/7/30 天再叠加 <em>5%/10%/20%</em> 与专属称号。</li>
+            <li>惊魂平衡每局可<em>消融 2 次</em>卸掉塔顶礼盒降压。松木、冰晶、铸铁之外还会出现<em>铃铛</em>与 <em>L 形/T 形</em>礼盒，按↻旋转。</li>
+            <li>惊魂平衡每 4 层<em>积雪 +1</em>，新礼盒会越来越滑（已叠好的不受影响）。铃铛盒落稳叮当响，倒塔时铃声大作。</li>
+            <li>首页可切换<em>暖冬 / 寒冬</em>难度；寒冬摆动更猛、积雪更快，还会刮<em>周期冷风</em>与底座微震。</li>
+            <li>HUD 的<em>摇晃值</em>读出塔身重心，<em>礼物清单</em>三个小目标全达成送一次消融；叠到 15 盒或进暴雪会亮起<em>彩灯夜景</em>。</li>
+            <li>倒塔时评<em>乖巧 / 淘气</em>：乖巧下局多一次消融与开局免震，淘气下局第一盒换成铃铛。</li>
+            <li>经典与惊魂平衡分别上榜，结算时以<em>随机昵称</em>参加对应榜单。</li>
+            <li>遇到问题可在右上角<em>信封按钮</em>匿名反馈。</li>
           </ol>
           <button class="pixel primary" id="gotit">知道了</button>
         </div>
@@ -139,6 +161,8 @@
           <p id="nightCause"></p>
           <p id="heightResult"></p>
           <p id="nightRecord"></p>
+          <p id="nightVerdict" class="outlined" hidden></p>
+          <button id="nightBoard" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#cup"/></svg><span id="nightStanding">平衡榜</span></button>
           <button class="pixel primary" id="tryNight" autofocus>再闯一次</button>
           <button class="pixel secondary" id="toClassic">经典冲榜</button>
           <button class="link exit">返回首页</button>
@@ -169,9 +193,13 @@
     </dialog>
     <dialog id="board" aria-labelledby="boardTitle">
       <div class="panel">
-        <h2 id="boardTitle"><svg aria-hidden="true"><use href="#cup"/></svg>全站排行榜</h2>
-        <p id="boardInfo">按最高得分排名 · 前 100 名</p>
-        <div class="columns" aria-hidden="true"><span>排名</span><span>玩家</span><span>层数</span><span>得分</span></div>
+        <h2 id="boardTitle"><svg aria-hidden="true"><use href="#cup"/></svg><span id="boardTitleText">全站排行榜</span></h2>
+        <div id="boardTabs" role="tablist" aria-label="选择排行榜">
+          <button id="tabClassic" role="tab" aria-selected="true" class="active" type="button">经典堆叠</button>
+          <button id="tabNight" role="tab" aria-selected="false" type="button">惊魂平衡</button>
+        </div>
+        <p id="boardInfo">经典堆叠 · 按最高得分排名 · 前 100 名</p>
+        <div class="columns" aria-hidden="true"><span>排名</span><span>玩家</span><span id="headLevel">层数</span><span id="headScore">得分</span></div>
         <div id="boardList" tabindex="0" aria-label="排行榜成绩">
           <ol id="boardRows"></ol>
           <p id="boardMessage" role="status"></p>
@@ -181,6 +209,27 @@
           <button id="retryBoard" hidden>重新连接</button>
         </div>
         <button class="pixel secondary" id="closeBoard" autofocus>返回首页</button>
+      </div>
+    </dialog>
+    <dialog id="reportDialog" aria-labelledby="reportTitle">
+      <div class="panel">
+        <h2 id="reportTitle">问题反馈</h2>
+        <p class="reportNote">遇到问题或有点子？匿名告诉我们，不含任何设备信息。</p>
+        <form id="reportForm">
+          <div id="reportTags" role="group" aria-label="反馈类型">
+            <button type="button" data-tag="bug" class="active" aria-pressed="true">问题</button>
+            <button type="button" data-tag="idea" aria-pressed="false">建议</button>
+            <button type="button" data-tag="other" aria-pressed="false">其他</button>
+          </div>
+          <label for="reportText">具体内容</label>
+          <textarea id="reportText" rows="4" maxlength="500" required placeholder="发生了什么？在哪个模式？"></textarea>
+          <label for="reportContact">联系方式（选填）</label>
+          <input id="reportContact" type="text" maxlength="80" placeholder="QQ / 邮箱，方便我们回复">
+          <p id="reportStatus" role="status" hidden></p>
+          <button class="pixel primary" id="reportSend" type="submit">匿名发送</button>
+          <button class="pixel secondary" id="reportRetry" type="button" hidden>重试发送</button>
+          <button class="link" id="reportClose" type="button">取消</button>
+        </form>
       </div>
     </dialog>
   </main>

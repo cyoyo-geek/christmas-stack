@@ -1,277 +1,201 @@
-import * as T from '../vendor/three.module.min.js';
+import {T,canvas,camera,ray,ndc,reserve,position,capture,burst,effects,clearEffects,resize,render} from './scene.js';
 
 const $=id=>document.getElementById(id);
-const canvas=$('scene');
-const scene=new T.Scene();
-const camera=new T.PerspectiveCamera(42,1,.1,110);
-camera.position.set(0,3.7,13);
-camera.lookAt(0,3,-3);
-const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-scene.add(new T.HemisphereLight('#f0ffff','#a3b2a0',2.25));
-const sun=new T.DirectionalLight('#fff5d2',2.6);
-sun.position.set(-7,9,9);scene.add(sun);
-
-const backdrop=document.createElement('canvas');
-backdrop.width=1700;backdrop.height=950;
-const sky=backdrop.getContext('2d');
-const skyColor=sky.createLinearGradient(0,0,0,950);
-skyColor.addColorStop(0,'#77aebd');skyColor.addColorStop(.61,'#cfebe0');skyColor.addColorStop(1,'#fdf5df');
-sky.fillStyle=skyColor;sky.fillRect(0,0,1700,950);
-sky.fillStyle='#fff6db';sky.beginPath();sky.arc(1280,220,62,0,Math.PI*2);sky.fill();
-for(let i=0;i<27;i++){
-  const x=(i*337)%1700,y=245+(i*59)%485,w=70+i%6*56;
-  const glow=sky.createRadialGradient(x,y,0,x,y,w);
-  glow.addColorStop(0,'#ffffefaa');glow.addColorStop(1,'#ffffef00');
-  sky.save();sky.translate(0,y*.8);sky.scale(1,.2);
-  sky.fillStyle=glow;sky.fillRect(x-w,y-w,2*w,2*w);sky.restore();
-}
-for(const [x,y] of [[360,336],[402,326],[450,346],[1180,382],[1218,362]]){
-  sky.strokeStyle='#426d72';sky.lineWidth=2;sky.beginPath();
-  sky.moveTo(x-9,y);sky.quadraticCurveTo(x-5,y-4,x,y+1);
-  sky.quadraticCurveTo(x+6,y-4,x+11,y-2);sky.stroke();
-}
-const skyTexture=new T.CanvasTexture(backdrop);
-skyTexture.colorSpace=T.SRGBColorSpace;
-scene.background=skyTexture;
-function surface(color){return new T.MeshStandardMaterial({color,roughness:.83});}
-function mesh(geo,material,x,y,z,parent=scene){
-  const m=new T.Mesh(geo,material);m.position.set(x,y,z);parent.add(m);return m;
-}
-function box(w,h,d,material,x,y,z,parent){return mesh(new T.BoxGeometry(w,h,d),material,x,y,z,parent);}
-const water=new T.MeshStandardMaterial({color:'#83b3ae',roughness:.9});
-box(165,.1,120,water,0,-.47,-34);
-const ripple=new T.MeshBasicMaterial({color:'#d3ebe3',transparent:true,opacity:.43});
-for(let i=0;i<130;i++){
-  box(.7+(i%5)*.5,.008,.03,ripple,(i*17.24)%74-37,-.412,-(i*3.71)%50+8);
-}
-function mountains(y,z,color,phase,height){
-  const s=new T.Shape();s.moveTo(-75,-7);
-  for(let x=-75;x<=75;x+=.65){
-    const rolling=(Math.sin(x*.28+phase)+1)*.54+(Math.sin(x*.79+phase)+1)*.21;
-    const peaks=(Math.max(0,Math.sin(x*.48+phase))**3)*.47;
-    s.lineTo(x,(rolling+peaks)*height);
-  }
-  s.lineTo(75,-7);s.closePath();
-  mesh(new T.ShapeGeometry(s),new T.MeshBasicMaterial({color}),0,y,z);
-}
-mountains(1,-55,'#93b9af',2,5.6);
-mountains(.2,-38,'#75a7a0',6,4.1);
-mountains(-.35,-26,'#538b84',.6,2.9);
-const haze=new T.MeshBasicMaterial({color:'#e6f3e7',transparent:true,opacity:.24,depthWrite:false});
-for(let i=0;i<19;i++){
-  const fog=mesh(new T.SphereGeometry(1,14,7),haze,(i*15.83)%52-26,.29+(i%3)*.14,-19-(i%4)*6);
-  fog.scale.set(4+(i%4)*1.1,.12+(i%2)*.13,1.3);
-}
-const slate=surface('#325d62'), crimson=surface('#965747'), dark=surface('#683d33');
-const sand=surface('#d4baa0'), island=surface('#608c71');
-function pavilion(x,z,scale){
-  const g=new T.Group();g.position.set(x,-.4,z);g.scale.setScalar(scale);scene.add(g);
-  const bank=mesh(new T.SphereGeometry(1,20,10),island,0,-.21,0,g);bank.scale.set(3.15,.57,2.25);
-  box(3.15,.35,2.65,sand,0,.28,0,g);box(3.02,.13,2.63,dark,0,.47,0,g);
-  for(const px of [-1.25,1.25])for(const pz of [-.96,.96]){
-    box(.17,1.52,.17,crimson,px,1.24,pz,g);
-    box(.24,.12,.24,dark,px,.55,pz,g);
-  }
-  for(const pz of [-.99,.99]){
-    box(2.66,.17,.14,dark,0,1.91,pz,g);
-    box(2.52,.095,.1,crimson,0,.92,pz,g);
-    for(let i=-5;i<=5;i++)box(.044,.38,.065,crimson,i*.21,.71,pz,g);
-  }
-  function roof(x,z){
-    const width=1.85*(1-.28*Math.abs(z));const outer=Math.abs(x)/width;
-    return [x,2.06+.95*(1-Math.abs(z))**1.8+.19*outer**7,1.47*z];
-  }
-  const positions=[],tiles=18,rows=12;
-  for(let i=0;i<tiles;i++)for(let j=0;j<rows;j++){
-    const a=j/rows*2-1,b=(j+1)/rows*2-1;
-    const c=i/tiles*2-1,d=(i+1)/tiles*2-1;
-    const p=(u,z)=>roof(u*1.85*(1-.28*Math.abs(z)),z);
-    positions.push(...p(c,a),...p(c,b),...p(d,a),...p(d,a),...p(c,b),...p(d,b));
-  }
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.computeVertexNormals();
-  slate.side=T.DoubleSide;mesh(geometry,slate,0,0,0,g);
-  const glazed=surface('#517981');
-  for(let i=0;i<=tiles;i++){
-    const points=Array.from({length:19},(_,j)=>{
-      const z=j/9-1;
-      return new T.Vector3(...roof((i/tiles*2-1)*1.85*(1-.28*Math.abs(z)),z));
-    });
-    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),18,.022,5,false),glazed,0,0,0,g);
-  }
-  const ridge=mesh(new T.CylinderGeometry(.077,.077,3.92,12),slate,0,3.03,0,g);ridge.rotation.z=Math.PI/2;
-  return g;
-}
-const nearPavilion=pavilion(-3.9,-3.8,1.06);
-pavilion(5.8,-12,.83);
-for(let i=0;i<4;i++){
-  const x=-6.85+i*.96,z=-4.8-(i%2)*.5;
-  const stem=mesh(new T.CylinderGeometry(.07,.17,1.65,7),dark,x,.38,z);
-  stem.rotation.z=(i%2?.2:-.23);
-  for(let k=0;k<3;k++){
-    const leaves=mesh(new T.SphereGeometry(1,12,8),surface(k%2?'#3b7768':'#54917b'),x+k*.35-.25,1.04+k*.34,z);
-    leaves.scale.set(.75,.19+k*.06,.44);
-  }
-}
-
-function porcelain(gold){
-  const texCanvas=document.createElement('canvas');texCanvas.width=texCanvas.height=512;
-  const c=texCanvas.getContext('2d'),ink=gold?'#99632b':'#235785';
-  const glaze=c.createRadialGradient(256,228,20,256,256,256);
-  glaze.addColorStop(0,gold?'#ffe6a0':'#ffffff');
-  glaze.addColorStop(.76,gold?'#f6cc73':'#f2f8f5');
-  glaze.addColorStop(1,gold?'#b37a32':'#94b9cd');
-  c.fillStyle=glaze;c.fillRect(0,0,512,512);c.translate(256,256);
-  c.strokeStyle=ink;c.fillStyle=ink;
-  function circle(r,w){c.lineWidth=w;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}
-  circle(242,7);circle(228,2);circle(180,5);circle(171,2);circle(149,2);circle(136,3);
-  for(let i=0;i<20;i++){
-    c.save();c.rotate(i/20*2*Math.PI);c.lineWidth=3;
-    c.beginPath();c.moveTo(-20,-185);c.quadraticCurveTo(-36,-213,-12,-210);
-    c.bezierCurveTo(5,-210,10,-225,0,-225);c.quadraticCurveTo(-9,-224,-7,-216);
-    c.moveTo(0,-189);c.quadraticCurveTo(7,-218,22,-220);c.stroke();
-    c.beginPath();c.ellipse(14,-199,12,4,-.64,0,Math.PI*2);c.fill();c.restore();
-  }
-  for(let i=0;i<8;i++){
-    c.save();c.rotate(i*Math.PI/4);c.lineWidth=4;
-    c.beginPath();c.moveTo(0,-17);c.bezierCurveTo(-70,-48,-23,-104,0,-119);
-    c.bezierCurveTo(23,-104,70,-48,0,-17);c.stroke();
-    c.beginPath();c.ellipse(0,-62,10,29,0,0,Math.PI*2);c.fill();
-    c.beginPath();c.arc(0,-126,4,0,Math.PI*2);c.fill();c.restore();
-  }
-  c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.fill();
-  const tex=new T.CanvasTexture(texCanvas);tex.colorSpace=T.SRGBColorSpace;return tex;
-}
-const faces=[porcelain(false),porcelain(true)].map(map=>new T.MeshStandardMaterial({map,roughness:.43}));
-const rims=[surface('#517c97'),surface('#c68f40')];
-const faceGeo=new T.CircleGeometry(1,56),rimGeo=new T.CylinderGeometry(1,.91,.14,48);
-rimGeo.rotateX(Math.PI/2);
-function plate(kind){
-  const g=new T.Group();scene.add(g);
-  mesh(rimGeo,rims[kind],0,0,0,g);
-  mesh(faceGeo,faces[kind],0,0,.072,g);
-  mesh(faceGeo,faces[kind],0,0,-.072,g).rotation.y=Math.PI;
-  return g;
-}
-const showpiece=plate(0),showGold=plate(1);
-const bestKey='cyoyo.sky-plates.best';
-let best=0;
-try{best=Number(localStorage.getItem(bestKey))||0;}catch{}
+const key='cyoyo.sky-plates.best';
+const modes=[
+  {pace:1.16,flight:1.16,goals:[5,85,4],length:13},
+  {pace:1,flight:1,goals:[7,115,5],length:12},
+  {pace:.79,flight:.82,goals:[9,135,6],length:11}
+];
+const stages=['试瓷','追金','疾风穿云'];
+const active=[], captions=[];
+const showPieces=[reserve[0][0],reserve[1][0],reserve[2][0]];
+const trailPoint=new T.Vector3();
+let best=0, mode=modes[1], state='home', returnState='home', sound=true, audio;
+let score=0, streak=0, topStreak=0, stageStreak=0, elapsed=0, stage=0, next=0;
+let stagePoints=0, stageHits=0, cleared=0, bonusGiven=false, launchCount=0, noticeUntil=0;
+try{best=Math.max(0,Number(localStorage.getItem(key))||0);}catch{}
 $('best').textContent=best;
-const modes=[{seconds:35,interval:1.25,flight:2.45,size:.75},{seconds:30,interval:.93,flight:1.98,size:.65},{seconds:25,interval:.67,flight:1.54,size:.57}];
-const flying=[], fragments=[], captions=[];
-const fragmentShape=new T.TetrahedronGeometry(.14);
-const pointer=new T.Vector2(),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),-1.1);
-let mode=modes[0], state='home', returnState='home', score=0, streak=0,maxStreak=0,count=0,elapsed=0,next=0;
-let audio, sound=true;
+
 function unlock(){
+  if(!sound)return;
   const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio||!sound)return;
-  audio??=new Audio();audio.resume().catch(()=>{});
+  if(!Audio)return;
+  audio??=new Audio();
+  audio.resume().catch(()=>{});
 }
-function chime(gold){
+function chime(kind){
   if(!sound||audio?.state!=='running')return;
-  (gold?[523,698,988]:[660,880]).forEach((hz,i)=>{
-    const time=audio.currentTime+i*.043, osc=audio.createOscillator(), gain=audio.createGain();
-    osc.type='triangle';osc.frequency.value=hz;
-    gain.gain.setValueAtTime(.063,time);gain.gain.exponentialRampToValueAtTime(.001,time+.22);
-    osc.connect(gain);gain.connect(audio.destination);osc.start(time);osc.stop(time+.22);
+  const notes=kind===2?[174,133]:kind===1?[374,770,1140,1480]:kind===3?[480,640,960]:[310,800+streak*11,1050];
+  notes.forEach((hz,i)=>{
+    const t=audio.currentTime+i*.037;
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=i===0?'triangle':'sine';
+    osc.frequency.setValueAtTime(hz,t);
+    if(i===0)osc.frequency.exponentialRampToValueAtTime(hz*.65,t+.10);
+    gain.gain.setValueAtTime(.001,t);
+    gain.gain.exponentialRampToValueAtTime(.065,t+.007);
+    gain.gain.exponentialRampToValueAtTime(.001,t+.17);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);osc.stop(t+.174);
   });
 }
-function resize(){
-  camera.aspect=canvas.clientWidth/canvas.clientHeight;
-  const narrow=camera.aspect<.7;
-  camera.fov=narrow?51:42;camera.updateProjectionMatrix();
-  const crop=Math.min(1,camera.aspect/(backdrop.width/backdrop.height));
-  skyTexture.repeat.x=crop;
-  skyTexture.offset.x=(1-crop)*.76;
-  nearPavilion.position.x=narrow?-2.48:-3.9;
-  nearPavilion.scale.setScalar(narrow?.83:1.06);
-  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+function localTime(){return elapsed-stage*mode.length;}
+function update(){
+  const done=[stageHits,stagePoints,stageStreak][stage], goal=mode.goals[stage];
+  const displayed=Math.min(goal,done);
+  $('stage-name').textContent='第 '+(stage+1)+' / '+stages.length+' 关 · '+stages[stage];
+  $('objective').textContent=['命中 '+displayed+' / '+goal+' 盘','本关得分 '+displayed+' / '+goal,'本关最长连击 '+displayed+' / '+goal][stage]+(bonusGiven?' · 达标':'');
+  $('progress').max=goal;
+  $('progress').value=displayed;
+  $('score').textContent=score;
+  $('time').textContent=Math.max(0,mode.length-localTime()).toFixed(1);
+  $('combo').textContent=streak;
 }
-addEventListener('resize',resize);resize();
-function extent(){
-  return (camera.position.z-1.1)*Math.tan(T.MathUtils.degToRad(camera.fov/2))*camera.aspect;
+function message(text,seconds=1.5){
+  $('notice').textContent=text;
+  noticeUntil=elapsed+seconds;
 }
-function launch(){
-  const kind=++count%5===0?1:0;
-  const group=plate(kind);
-  const size=mode.size*(kind?1.09:1);
-  group.scale.setScalar(size);
-  flying.push({group,age:0,kind,size,dir:count%2?1:-1,lateral:.55+Math.random()*.25,height:3.3+Math.random()*.95});
+
+function trajectory(p,u,target){
+  const peak=Math.sin(Math.PI*u)**.83;
+  const x=.5+p.side*((u-.54)*p.spread+p.bend*peak);
+  const y=p.level-.36*peak+.076*u;
+  return position(x,y,-17+25.7*u**1.39,target);
 }
-function movePlate(p){
-  const progress=p.age/mode.flight, reach=extent()*p.lateral;
-  const arc=4*progress*(1-progress);
-  p.group.position.set(p.dir*(progress*2-1)*reach,.25+arc*p.height,1.1+arc*.65);
-  p.group.rotation.set(.65-Math.sin(progress*Math.PI*2)*.35,Math.cos(progress*8)*.57,p.dir*(progress-.5)*2.7);
-}
-function burst(p,value){
-  const origin=p.group.position;
-  for(let i=0;i<19;i++){
-    const angle=i*Math.PI*2/19, speed=.5+Math.random()*2.6;
-    const part=mesh(fragmentShape,i%3===0?rims[p.kind]:faces[p.kind],origin.x,origin.y,origin.z);
-    part.rotation.set(angle,angle*2,angle*3);
-    part.scale.setScalar(.55+Math.random()*1.25);
-    fragments.push({part,dx:Math.cos(angle)*speed,dy:Math.sin(angle)*speed+1.25,dz:Math.random()*1.7,life:.63});
+function move(p){
+  const u=p.age/p.duration;
+  trajectory(p,u,p.group.position);
+  p.group.rotation.set(.46-.42*Math.sin(Math.PI*u),Math.sin((u-.41)*5)*.65,p.side*u*2.6);
+  p.group.updateMatrixWorld(true);
+  const stream=p.group.userData.stream;
+  const points=stream.geometry.getAttribute('position');
+  stream.visible=u>.08;
+  stream.material.opacity=.42*Math.min(1,u*4);
+  for(let i=0;i<points.count;i++){
+    const v=trajectory(p,Math.max(0,u-.06-i*.027),trailPoint);
+    points.setXYZ(i,v.x,v.y,v.z-.15);
   }
-  const label=document.createElement('div');label.className='points';
-  label.textContent='+'+value;
-  if(p.kind)label.classList.add('gold');
-  canvas.after(label);
-  const v=origin.clone().project(camera);
-  label.style.left=(v.x*.5+.5)*100+'%';label.style.top=(.5-v.y*.5)*100+'%';
-  captions.push({label,life:.7});
+  points.needsUpdate=true;
 }
-function hit(p){
-  const index=flying.indexOf(p);
-  if(index<0)return;
-  const value=(p.kind?20:10)+Math.min(25,Math.floor(streak/3)*5);
-  score+=value;streak++;maxStreak=Math.max(maxStreak,streak);
-  flying.splice(index,1);p.group.removeFromParent();
-  burst(p,value);chime(p.kind);hud();
+function launch(kind,offset=0){
+  const group=reserve[kind].find(g=>!g.visible);
+  if(!group)return;
+  const fast=(launchCount+offset)%3===0||kind===2;
+  const duration=(kind===1?2.1:fast?1.49:2.26)*mode.flight*(1-stage*.055);
+  const size=(kind===1?.72:kind===2?.67:.69)*(camera.aspect<.76?.80:1);
+  const side=(launchCount+offset)%2===0?1:-1;
+  const p={group,kind,age:0,duration,size,side,spread:.62+Math.random()*.11,bend:(Math.random()-.5)*.25,level:.69+Math.random()*.078-(offset?.11:0)};
+  group.scale.setScalar(size);
+  group.visible=true;
+  active.push(p);
+  move(p);
 }
-function hud(){
-  $('time').textContent=Math.ceil(Math.max(0,mode.seconds-elapsed));
-  $('score').textContent=score;$('streak').textContent='连击 '+streak;
+function flightBeat(){
+  launchCount++;
+  const index=launchCount;
+  const gold=stage===0?index%7===3:stage===1?index%4===2:index%6===2;
+  const kind=gold?1:stage>0&&index%5===0?2:0;
+  launch(kind);
+  if(stage===2&&index%3===1)launch(kind===2?0:2,1);
+  next=elapsed+(stage===0?.97:stage===1?.78:.63)*mode.pace;
 }
+function drop(p){
+  const index=active.indexOf(p);
+  if(index>=0)active.splice(index,1);
+  p.group.visible=false;
+  p.group.userData.stream.visible=false;
+}
+function hit(p,device){
+  if(state!=='playing'||!active.includes(p))return;
+  const bad=p.kind===2;
+  const points=bad?-15:(p.kind===1?25:10)+Math.min(streak,8)*2;
+  score=Math.max(0,score+points);
+  stagePoints=Math.max(0,stagePoints+points);
+  if(bad){
+    streak=0;
+    message('赤盘 −15 · 连击中断');
+  }else{
+    streak++;
+    stageHits++;
+    topStreak=Math.max(topStreak,streak);
+    stageStreak=Math.max(stageStreak,streak);
+    if(!bonusGiven&&[stageHits,stagePoints,stageStreak][stage]>=mode.goals[stage]){
+      bonusGiven=true;
+      cleared++;
+      score+=40;
+      message('本关达标 · 奖励 +40');
+    }
+  }
+  const point=capture(p.group);
+  const label=document.createElement('span');
+  label.className='points'+(bad?' bad':p.kind===1?' gold':'');
+  label.textContent=(points>=0?'+':'−')+Math.abs(points);
+  label.style.left=point.x+'px';label.style.top=point.y+'px';
+  $('fx').append(label);
+  captions.push({label,age:0});
+  drop(p);
+  burst(p);
+  chime(p.kind);
+  if(device==='touch'&&p.kind===1)navigator.vibrate?.(18);
+  update();
+}
+
 function clear(){
-  for(const p of flying)p.group.removeFromParent();
-  for(const f of fragments)f.part.removeFromParent();
-  for(const c of captions)c.label.remove();
-  flying.length=fragments.length=captions.length=0;
+  while(active.length)drop(active.at(-1));
+  for(const {label} of captions)label.remove();
+  captions.length=0;
+  clearEffects();
+}
+function modal(title,button,help=false,end=false){
+  $('heading').textContent=title;
+  $('confirm').textContent=button;
+  $('guide').hidden=!help;
+  $('result').hidden=$('menu').hidden=$('back').hidden=!end;
+  if(!$('dialog').open)$('dialog').showModal();
 }
 function start(){
-  unlock();clear();
+  unlock();
+  clear();
   mode=modes[Number(document.querySelector('input[name=level]:checked').value)];
-  state='playing';elapsed=score=streak=maxStreak=count=0;next=.24;
-  $('dialog').close();$('home').hidden=true;
-  $('pause').hidden=$('hud').hidden=false;
-  showpiece.visible=showGold.visible=false;
-  hud();canvas.focus();
-}
-function modal(title,button,info=false,end=false){
-  $('heading').textContent=title;$('confirm').textContent=button;
-  $('guide').hidden=!info;$('result').hidden=$('menu').hidden=$('back').hidden=!end;
-  if(!$('dialog').open)$('dialog').showModal();
+  state='playing';
+  elapsed=score=streak=topStreak=stage=stageHits=stagePoints=stageStreak=cleared=launchCount=0;
+  bonusGiven=false;
+  next=.58;
+  $('dialog').close();
+  $('home').hidden=true;
+  $('pause').disabled=false;
+  for(const g of showPieces)g.visible=false;
+  launch(0);
+  update();
+  message('试瓷 · 点碎迎面飞来的青花');
+  canvas.focus();
 }
 function pause(){
   if(state!=='playing')return;
-  state='paused';modal('挑战暂停','继续挑战');
+  state='paused';
+  modal('挑战暂停','继续挑战');
 }
 function finish(){
   state='ended';
+  $('pause').disabled=true;
+  $('notice').textContent='';
+  for(const p of [...active])drop(p);
   if(score>best){
-    best=score;$('best').textContent=best;
-    try{localStorage.setItem(bestKey,String(best));}catch{}
+    best=score;
+    $('best').textContent=best;
+    try{localStorage.setItem(key,String(best));}catch{}
   }
-  $('pause').hidden=true;$('result').textContent='得分 '+score+' · 最长连击 '+maxStreak+' · 最高分 '+best;
-  modal('挑战结束','再来一次',false,true);
+  $('result').textContent='得分 '+score+' · 达标 '+cleared+' / 3 关 · 最长 '+topStreak+' 连击';
+  chime(3);
+  modal(cleared===3?'三关全破！':'挑战结束','再来一次',false,true);
 }
-$('start').onclick=start;$('pause').onclick=pause;
+$('start').onclick=start;
+$('pause').onclick=pause;
 $('help').onclick=()=>{
-  returnState=state;state='help';modal('怎样点飞盘','知道了',true);
+  returnState=state;
+  state='help';
+  modal('怎样点飞盘','知道了',true);
 };
 $('confirm').onclick=()=>{
   if(state==='ended'){start();return;}
@@ -281,8 +205,11 @@ $('confirm').onclick=()=>{
 };
 $('menu').onclick=()=>{
   clear();$('dialog').close();
-  state='home';$('home').hidden=false;$('pause').hidden=$('hud').hidden=true;
-  showpiece.visible=showGold.visible=true;
+  state='home';$('home').hidden=false;$('pause').disabled=true;
+  $('stage-name').textContent='三关试飞';$('objective').textContent='击碎青花和金盘，避开赤盘';
+  $('score').textContent=$('combo').textContent='0';
+  $('time').textContent='12.0';
+  $('progress').value=0;
 };
 $('dialog').addEventListener('cancel',event=>{
   event.preventDefault();
@@ -290,75 +217,100 @@ $('dialog').addEventListener('cancel',event=>{
 });
 $('mute').onclick=()=>{
   sound=!sound;
-  $('mute').textContent=sound?'♪':'×';
-  $('mute').setAttribute('aria-label',sound?'关闭声音':'开启声音');
-  if(sound) unlock();
+  $('mute').textContent=sound?'音效 开':'音效 关';
+  $('mute').setAttribute('aria-pressed',String(sound));
+  if(sound)unlock();
   if(state==='playing')canvas.focus();
 };
 canvas.addEventListener('pointerdown',event=>{
-  if(state!=='playing')return;
-  const bounds=canvas.getBoundingClientRect();
-  pointer.set((event.clientX-bounds.left)/bounds.width*2-1,1-(event.clientY-bounds.top)/bounds.height*2);
-  ray.setFromCamera(pointer,camera);
-  const hits=ray.intersectObjects(flying.map(p=>p.group),true);
-  const direct=hits.length&&flying.find(p=>p.group===hits[0].object.parent);
-  if(direct){hit(direct);return;}
+  if(state!=='playing'||event.button!==0||!active.length)return;
+  const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+  ndc.set(x/rect.width*2-1,1-y/rect.height*2);
+  ray.setFromCamera(ndc,camera);
+  const intersection=ray.intersectObjects(active.map(p=>p.group),true)[0];
+  if(intersection){
+    const direct=active.find(p=>p.group===intersection.object.parent);
+    if(direct){hit(direct,event.pointerType);return;}
+  }
   if(event.pointerType==='touch'){
-    const point=ray.ray.intersectPlane(plane,new T.Vector3());
-    if(!point)return;
-    const near=flying.find(p=>Math.hypot(p.group.position.x-point.x,p.group.position.y-point.y)<p.size+.14);
-    if(near)hit(near);
+    let nearest, bestDistance=Infinity;
+    for(const p of active){
+      const center=capture(p.group);
+      const distance=Math.hypot(x-center.x,y-center.y);
+      const radius=p.size*rect.height/(2*(camera.position.z-p.group.position.z)*Math.tan(camera.fov*Math.PI/360));
+      if(distance<Math.max(23,radius+5)&&distance<bestDistance){
+        nearest=p;bestDistance=distance;
+      }
+    }
+    if(nearest)hit(nearest,event.pointerType);
   }
 });
 addEventListener('keydown',event=>{
-  if(state!=='playing')return;
+  if(state!=='playing'||event.repeat)return;
   if(event.key==='Escape'){event.preventDefault();pause();}
-  if(event.key==='Enter'&&document.activeElement===canvas&&flying.length){
-    event.preventDefault();hit(flying[0]);
+  if(event.key==='Enter'&&document.activeElement===canvas){
+    event.preventDefault();
+    const target=active.filter(p=>p.kind!==2).sort((a,b)=>b.group.position.z-a.group.position.z)[0];
+    if(target)hit(target);
   }
 });
 addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+addEventListener('resize',resize);
+resize();
 
-let previous=performance.now();
+let previous;
 function tick(now){
-  const dt=Math.min(.05,(now-previous)/1000);previous=now;
+  const dt=Math.max(0,Math.min(.09,(now-(previous??now))/1000));
+  previous=now;
   if(state==='home'){
-    const width=extent();
-    showpiece.scale.setScalar(Math.min(1.83,width*.42));
-    showpiece.position.set(width*.14,1.5+Math.sin(now/770)*.15,2.4);
-    showpiece.rotation.set(-.36,Math.sin(now/1100)*.32+.23,now*.00022);
-    showGold.scale.setScalar(Math.min(.65,width*.15));
-    showGold.position.set(width*.65,2.48+Math.sin(now/680)*.1,.1);
-    showGold.rotation.set(-.2,-.42,-now*.0003);
+      const layout=camera.aspect<.76?[[.45,.58,6.5,.94],[.79,.41,1,.69],[.21,.40,-1,.62]]
+      :[[.54,.55,5.6,1.5],[.77,.37,1,.77],[.30,.53,-2,.72]];
+    showPieces.forEach((group,i)=>{
+      const [x,y,z,size]=layout[i];
+      group.visible=true;
+      group.scale.setScalar(size);
+      group.position.copy(position(x+Math.sin(now*.0012+i)*.022,y+Math.sin(now*.0018+i*1.2)*.026,z+Math.sin(now*.0013+i)*.45));
+      group.rotation.set(.28+Math.sin(now*.001+i)*.16,Math.sin(now*.0017+i*2)*.44,i*.4+now*.00026);
+    });
   }else if(state==='playing'){
-    elapsed+=dt;
-    if(elapsed>=mode.seconds)finish();
-    else{
-      if(elapsed>=next){launch();next+=mode.interval;}
-      for(let i=flying.length-1;i>=0;i--){
-        const p=flying[i];p.age+=dt;
-        if(p.age>=mode.flight){p.group.removeFromParent();flying.splice(i,1);streak=0;}
-        else movePlate(p);
+    elapsed=Math.min(mode.length*3,elapsed+dt);
+    if(elapsed>=mode.length*3){
+      update();finish();
+    }else{
+      const current=Math.floor(elapsed/mode.length);
+      if(current!==stage){
+        stage=current;
+        stageHits=stagePoints=stageStreak=streak=0;
+        bonusGiven=false;
+        launchCount=0;
+        for(const p of [...active])drop(p);
+        launch(0);
+        next=elapsed+.53;
+        message(stage===1?'追金 · 金盘连出':'疾风穿云 · 盯紧叉纹赤盘');
+        chime(3);
       }
-      hud();
+      if(elapsed>=next)flightBeat();
+      for(let i=active.length-1;i>=0;i--){
+        const p=active[i];
+        p.age+=dt;
+        if(p.age>=p.duration){
+          if(p.kind===0)streak=0;
+          drop(p);
+        }else move(p);
+      }
+      if(elapsed>=noticeUntil)$('notice').textContent='';
+      update();
     }
   }
   if(state==='playing'||state==='ended'){
-    for(let i=fragments.length-1;i>=0;i--){
-      const f=fragments[i];f.life-=dt;f.dy-=dt*5.5;
-      f.part.position.x+=f.dx*dt;f.part.position.y+=f.dy*dt;f.part.position.z+=f.dz*dt;
-      f.part.rotation.x+=6*dt;f.part.rotation.z+=5*dt;
-      if(f.life<.23)f.part.scale.setScalar(Math.max(0,f.life/.23));
-      if(f.life<=0){f.part.removeFromParent();fragments.splice(i,1);}
-    }
+    effects(dt);
     for(let i=captions.length-1;i>=0;i--){
-      const entry=captions[i];entry.life-=dt;
-      entry.label.style.transform='translate(-50%,'+(entry.life*65-60)+'px)';
-      entry.label.style.opacity=Math.min(1,entry.life*4);
-      if(entry.life<=0){entry.label.remove();captions.splice(i,1);}
+      const c=captions[i];c.age+=dt;
+      if(c.age>=.68){c.label.remove();captions.splice(i,1);}
     }
   }
-  renderer.render(scene,camera);requestAnimationFrame(tick);
+  render();
+  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
