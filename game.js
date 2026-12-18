@@ -10,6 +10,11 @@
   const validScore = n => /^\d{1,6}$/.test(n) ? Number(n) : 0;
   const target = validScore(new URLSearchParams(location.search).get('beat'));
   let best = validScore(read('best')), muted = read('muted') === '1';
+  // Playful sound moods: 0 off, 1 light (default), 2 full comic.
+  const tauntRaw = read('taunt');
+  let taunt = tauntRaw === null ? 1 : Math.max(0, Math.min(2, Number(tauntRaw) || 0));
+  const TAUNT_NAMES = ['关闭', '轻度', '滑稽'];
+  let lastTaunt = 0, firstTauntTip = true;
   let bestScore = validScore(read('bestScore'));
   let mode, lastTime, frame, previousBest, previousBestScore, popupTimer, starTimer, lastFall;
   let review, reviewTime;
@@ -53,6 +58,36 @@
     $('audio').setAttribute('aria-label', muted ? '开启声音' : '关闭声音');
     $('audio').setAttribute('aria-pressed', String(!muted));
     sound.setEnabled(!muted);
+  }
+
+  function syncTaunt() {
+    $('tauntToggle').textContent = '趣味音效 · ' + TAUNT_NAMES[taunt];
+    sound.setTaunt(taunt);
+  }
+
+  // Mood layer on top of the base placement cue. Classic only; the storm
+  // keeps its own physical/weather sounds untouched. Light = quieter,
+  // rate-limited taunts; full = louder with a second raspberry + giggle.
+  function emote(event, quality) {
+    if (night || !taunt) return;
+    const now = performance.now();
+    if (event === 'perfect' || event === 'bonus' || event === 'streak') {
+      sound.fx('cheer', tower.streak);
+      return;
+    }
+    if (event === 'near' || (event === 'land' && quality < .72)) {
+      if (now - lastTaunt < (taunt >= 2 ? 1400 : 2600)) return;
+      lastTaunt = now;
+      sound.fx('taunt');
+      // Defer past the main "+1 / 完美" popup (780ms) so it isn't overwritten.
+      if (firstTauntTip) {
+        firstTauntTip = false;
+        save('tauntTip', '1');
+        setTimeout(() => popup('差一点？驯鹿在偷笑 · 暂停菜单可调趣味音效'), 900);
+      }
+      return;
+    }
+    if (event === 'miss') sound.fx('boing');
   }
 
   function scene(next, fresh = false) {
@@ -340,6 +375,7 @@
   function onEvent(event, kind = 'normal', quality = 1) {
     if (event === 'end') { result(); return; }
     sound.fx(quality < .5 ? 'rough' : event, tower.streak, kind);
+    if (['perfect', 'bonus', 'streak', 'near', 'land', 'miss'].includes(event)) emote(event, quality);
     if (event === 'rescue') { reliefPending = true; return; }
     if (event === 'chime') {
       sound.fx('chime');
@@ -512,6 +548,13 @@
   $('chime').onclick = () => { if (!night && mode==='play') tower.chimeNow(); game.focus({preventScroll:true}); };
   $('pause').onclick = pause;
   $('resume').onclick = resume;
+  $('tauntToggle').onclick = () => {
+    taunt = (taunt + 1) % 3;
+    save('taunt', String(taunt));
+    syncTaunt();
+    sound.fx('tap');
+    $('tauntToggle').blur();
+  };
   $('help').onclick = () => { sound.fx('tap'); show('rules', '玩法说明'); };
   $('gotit').onclick = () => { sound.fx('tap'); dialog.close(); };
   $('share').onclick = share;
@@ -614,5 +657,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   updateSound();
   syncSeason();
+  syncTaunt();
+  firstTauntTip = read('tauntTip') !== '1';
   home();
 })();

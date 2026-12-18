@@ -41,6 +41,38 @@
     voice.stop(time + duration);
   }
 
+  // Filtered noise with a downward sweep and optional flutter, used for the
+  // comic "raspberry" taunt. All synthesised locally - no audio assets.
+  function noise(bus, time, duration, level, from, to, flutter) {
+    const length = Math.ceil(audio.sampleRate * duration);
+    const buffer = audio.createBuffer(1, length, audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.15;
+    band.frequency.setValueAtTime(from, time);
+    band.frequency.exponentialRampToValueAtTime(to, time + duration * .9);
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(level, time + .012);
+    gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    source.connect(band).connect(gain).connect(bus);
+    if (flutter) {
+      const lfo = audio.createOscillator();
+      const depth = audio.createGain();
+      lfo.frequency.value = 18;
+      depth.gain.value = 44;
+      lfo.connect(depth).connect(band.frequency);
+      lfo.start(time);
+      lfo.stop(time + duration);
+    }
+    source.start(time);
+    source.stop(time + duration);
+  }
+
   function schedule() {
     if (audio.state !== 'running') return;
     const play = scene === 'play';
@@ -125,6 +157,12 @@
     timer = setInterval(schedule, 90);
   }
 
+  // 0 off, 1 light (default), 2 full. Only the taunt layer is gated by this.
+  let taunt = 1;
+  function setTaunt(value) {
+    taunt = Math.max(0, Math.min(2, Number(value) || 0));
+  }
+
   function fx(event, streak = 1, kind = 'normal') {
     if (!mix) return;
     const now = audio.currentTime;
@@ -182,6 +220,34 @@
         note(mix, 'triangle', 72, now, .16, .10, 66);
         note(mix, bell, 79, now + .07, .26, .055);
         break;
+      case 'cheer': {
+        // Rising bright arpeggio + a little child-like "yay" glide.
+        const root = 81 + Math.min(4, Math.max(0, streak - 1)) * 2;
+        chime([root, root + 4, root + 7], .055, .085);
+        note(mix, 'sine', root + 12, now + .09, .3, .045, root + 19);
+        if (taunt >= 2) chime([root + 12, root + 16], .045, .05, .26);
+        break;
+      }
+      case 'taunt': {
+        if (!taunt) break; // mood off: no comic layer at all
+        // Comic raspberry: filtered noise sweep + a low wobbling buzz.
+        // Light is a brief, quiet puff; full adds a second burst and giggle.
+        const strength = taunt >= 2 ? 1.35 : 1;
+        noise(mix, now, taunt >= 2 ? .24 : .17, .052 * strength, 520, 130, true);
+        note(mix, 'sawtooth', 46, now, taunt >= 2 ? .2 : .14, .035 * strength, 33);
+        if (taunt >= 2) {
+          noise(mix, now + .28, .15, .04, 460, 120, true);
+          note(mix, 'triangle', 76, now + .34, .12, .045, 88);
+        }
+        break;
+      }
+      case 'boing': {
+        // Springy descent that lands flat - the comic fall coda.
+        note(mix, 'triangle', 66, now, .26, .1, 43);
+        note(mix, 'sine', 57, now + .1, .34, .08, 36);
+        if (taunt >= 2) note(mix, 'triangle', 69, now + .2, .2, .05, 45);
+        break;
+      }
       case 'rescue':
         chime([74, 79, 83, 88], .072, .11, .03);
         break;
@@ -270,6 +336,7 @@
       scene = value;
       sync(fresh);
     },
+    setTaunt,
     fx
   };
   document.addEventListener('visibilitychange', () => sync());

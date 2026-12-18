@@ -4,6 +4,6 @@
 .env*
 /.keys.json
 /.keys.txt
-/.patch.cjs
+/.*.cjs
 /.playwright-cli/
 /.workbuddy/

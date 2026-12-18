@@ -696,5 +696,15 @@ CYI18N.register('es', {
 '、完美范围放宽，每局 2 次，5 连再回 1 次。': 'y ampliar la zona perfecta. Dos por partida, uno más con cinco seguidos.',
 '一阵一阵': 'a ráfagas',
 '吹：HUD 风力条变红才是吹风，变蓝的间隙落盒最稳。': ': la barra HUD en rojo sopla, en azul es el hueco seguro.',
-'惊魂平衡的风': 'El viento de equilibrio sopla'
+'惊魂平衡的风': 'El viento de equilibrio sopla',
+  '趣味音效 · 关闭': 'Sonidos divertidos · Off',
+  '趣味音效 · 轻度': 'Sonidos divertidos · Suave',
+  '趣味音效 · 滑稽': 'Sonidos divertidos · Cómico',
+  '切换趣味音效风格': 'Cambiar el estilo de sonidos divertidos',
+  '差一点？驯鹿在偷笑 · 暂停菜单可调趣味音效': '¿Por poco? El reno se ríe · ajusta los sonidos en Pausa',
+  '经典模式的趣味音效可在暂停菜单切换为关闭、轻度或滑稽。': 'En el modo clásico, los sonidos divertidos se cambian en Pausa: apagado, suave o cómico.',
+  ' 或点顶栏': ' o toca la barra superior ',
+  '♪ 节拍': '♪ Compás',
+  '，可让摆动': ', ralentiza el balanceo durante ',
+  '、完美范围放宽，每局 2 次，5 连再回 1 次。': ', amplía la zona perfecta. Dos por partida, uno más en cada cinco seguidos.',
 });

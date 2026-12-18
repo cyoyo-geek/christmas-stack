@@ -350,8 +350,9 @@ dialog .pixel { min-height: 2.3em; font-size: 1.17em; width: 82%; margin: .62em 
 #wobbleMeter[data-level=high] i { background:#ff6b6b; animation:dangerBlink .34s steps(2) infinite; }
 #nightVerdict { font-size:.88em; margin:-.7em 0 1em; color:#a8ffd0; }
 #nightVerdict[data-tone=naughty] { color:#ffc58a; }
-#chime { position:absolute; pointer-events:auto; right:max(var(--pad),env(safe-area-inset-right)); bottom:max(6vh,env(safe-area-inset-bottom)); padding:0 .85em; font-size:clamp(14px,2.3vmin,23px); height:2.6em; white-space:nowrap; --face:#3a2a78; --line:#c3b0ff; --shine:#6a4fc0; --shade:#1d1550; --edge:2px; --depth:3px; color:#efe4ff; }
-#chime b { color:var(--gold); }
+#chime { position:relative; font-size:clamp(19px,3vmin,30px); --face:#3a2a78; --line:#c3b0ff; --shine:#6a4fc0; --shade:#1d1550; --edge:2px; --depth:3px; color:#efe4ff; }
+#chime > span { display:block; line-height:1; }
+#chime b { position:absolute; right:2px; bottom:1px; font-size:.42em; line-height:1; color:var(--gold); text-shadow:0 1px #1d1550; }
 #chime:disabled { opacity:.45; }
 #windGauge { position:absolute; top:40%; right:max(var(--pad),env(safe-area-inset-right)); width:clamp(76px,12vmin,130px); text-align:right; font-size:clamp(12px,1.8vmin,19px); color:#cfe0ff; text-shadow:0 2px #101440; }
 #windMeter { height:8px; margin-top:.4em; background:#101a44; border:1px solid #7c90c9; }
