@@ -707,7 +707,7 @@ CYI18N.register('en', {
   '♪ 节拍': '♪ Beat',
   '，可让摆动': ', which slows the swing for ',
   '、完美范围放宽，每局 2 次，5 连再回 1 次。': ', widening the perfect zone. Two per run, one back at a five streak.',
-  '经典模式天上会飞过礼物，接住后按 G 或点顶栏 ◈ 用到下一盒：涡轮糖减速、糖霜镜放宽、双倍铃加分；香蕉皮加速、墨水弹收窄，保护期内会自动挡下坏礼。': 'In classic mode a gift flies across the sky. Catch it, then press G or tap the top-bar ◈ to spend it on the next box: Turbo Candy slows, Sugar Mirror widens the perfect zone, Double Bell doubles score; Banana Peel speeds up, Ink Bomb narrows the zone. Guard windows block curses automatically.',
+  '经典模式的礼物会从下落礼盒与塔顶之间飞过，接住后自动作用于下一盒：涡轮糖减速、糖霜镜放宽、双倍铃加分；香蕉皮加速、墨水弹收窄，保护期内会自动挡下坏礼。': 'In classic mode a gift flies through the gap between the falling box and the tower. Catching it automatically applies to the next box: Turbo Candy slows, Sugar Mirror widens the perfect zone, Double Bell doubles score; Banana Peel speeds up, Ink Bomb narrows the zone. Guard windows block curses automatically.',
   '飞掠礼物：按 G 使用': 'Flying gift: press G to use',
   '按 G 用到下一盒': 'Press G to use on next box',
   '收到礼物！': 'Gift received!',
@@ -732,4 +732,6 @@ CYI18N.register('en', {
   '双倍铃！下一盒双倍分': 'Double Bell! Next box scores double',
   '香蕉皮！下一盒加速': 'Banana Peel! Next box speeds up',
   '墨水弹！下一盒变难': 'Ink Bomb! Next box gets harder',
+  '飞掠礼物：接住后自动生效': 'Flying gift: activates on catch',
+  '下一盒生效': 'takes effect next box',
 });

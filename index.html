@@ -69,7 +69,7 @@
       </div>
       <nav aria-label="游戏设置">
         <button class="pixel square" id="chime" hidden aria-label="叮当节拍：放慢摆动" aria-pressed="false"><span aria-hidden="true">♪</span><b id="chimes">2</b></button>
-        <button class="pixel square" id="giftSlot" hidden aria-label="飞掠礼物：按 G 使用"><span aria-hidden="true">◈</span><b id="giftMark">?</b></button>
+        <div class="pixel square" id="giftSlot" hidden role="status" aria-label="飞掠礼物：接住后自动生效"><span aria-hidden="true">◈</span><b id="giftMark">?</b></div>
         <button class="pixel square" id="feedbackBtn" aria-label="问题反馈"><svg aria-hidden="true"><use href="#mail"/></svg></button>
         <button class="pixel square" id="audio" aria-label="关闭声音" aria-pressed="true"><svg aria-hidden="true"><use href="#volume"/></svg></button>
         <button class="pixel square" id="help" aria-label="玩法说明"><svg aria-hidden="true"><use href="#question"/></svg></button>
@@ -148,7 +148,7 @@
             <li>每 4 盒会有一次<em>加速</em>，塔顶闪光提示，下一盒加速会提前预警。</li>
             <li>叠到 <em>8 层</em>且至少完美一次，驯鹿会接住一次落空的礼盒，<em>削掉塔顶窄块</em>后重建，并给你 3 层保护。</li>
             <li>经典模式按 <em>B</em> 或点顶栏<em>♪ 节拍</em>，可让摆动<em>放慢 3 秒</em>、完美范围放宽，每局 2 次，5 连再回 1 次。</li>
-            <li>经典模式天上会飞过礼物，接住后按 G 或点顶栏 ◈ 用到下一盒：涡轮糖减速、糖霜镜放宽、双倍铃加分；香蕉皮加速、墨水弹收窄，保护期内会自动挡下坏礼。</li>
+            <li>经典模式的礼物会从下落礼盒与塔顶之间飞过，接住后自动作用于下一盒：涡轮糖减速、糖霜镜放宽、双倍铃加分；香蕉皮加速、墨水弹收窄，保护期内会自动挡下坏礼。</li>
             <li>经典模式的趣味音效可在暂停菜单切换为关闭、轻度或滑稽。</li>
             <li>惊魂平衡的风<em>一阵一阵</em>吹：HUD 风力条变红才是吹风，变蓝的间隙落盒最稳。</li>
             <li>每天都有新挑战，达成可得<em>得分 +20%</em>；连续 3/7/30 天再叠加 <em>5%/10%/20%</em> 与专属称号。</li>

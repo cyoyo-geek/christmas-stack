@@ -90,8 +90,8 @@
     if (event === 'miss') sound.fx('boing');
   }
 
-  // Flying-gift HUD: the slot mirrors tower.slot. The little mark names the
-  // held gift; red tint flags a curse. syncGift() is cheap and idempotent.
+  // Flying-gift HUD: a read-only preview of the gift auto-armed for the next
+  // box. The little mark names it; red tint flags a curse. Idempotent.
   const giftLabel = {
     turbo: ['涡轮糖', '快'], mirror: ['糖霜镜', '准'], double: ['双倍铃', '×2'],
     banana: ['香蕉皮', '急'], ink: ['墨水弹', '糊']
@@ -107,7 +107,7 @@
       slot.removeAttribute('data-tier');
       slot.dataset.empty = '1';
       $('giftMark').textContent = '·';
-      slot.setAttribute('aria-label', tr('飞掠礼物：按 G 使用'));
+      slot.setAttribute('aria-label', tr('飞掠礼物：接住后自动生效'));
       return;
     }
     slot.removeAttribute('data-empty');
@@ -115,7 +115,7 @@
     slot.dataset.tier = BAD_GIFTS.includes(kind) ? 'bad' : 'good';
     const label = giftLabel[kind] || [kind, '?'];
     $('giftMark').textContent = label[1];
-    slot.setAttribute('aria-label', `${label[0]} · ${tr('按 G 用到下一盒')}`);
+    slot.setAttribute('aria-label', `${label[0]} · ${tr('下一盒生效')}`);
     slot.classList.remove('armed');
     void slot.offsetWidth;
     slot.classList.add('armed');
@@ -420,8 +420,7 @@
     }
     if (event === 'catch') {
       sound.fx('catch');
-      syncGift();
-      popup(giftLabel[kind] ? giftLabel[kind][0] + '！按 G 用' : '收到礼物！');
+      // armGift() fires 'usegift' immediately after; that branch owns the popup.
       return;
     }
     if (event === 'usegift') {
@@ -607,8 +606,6 @@
   $('rotate').onclick = () => { if (night && mode==='play') balance.rotate(); game.focus({preventScroll:true}); };
   $('melt').onclick = () => { if (night && mode==='play') balance.melt(); game.focus({preventScroll:true}); };
   $('chime').onclick = () => { if (!night && mode==='play') tower.chimeNow(); game.focus({preventScroll:true}); };
-  const spendGift = () => { if (!night && mode==='play') tower.useGift(); game.focus({preventScroll:true}); };
-  $('giftSlot').onclick = spendGift;
   $('pause').onclick = pause;
   $('resume').onclick = resume;
   $('tauntToggle').onclick = () => {
@@ -702,9 +699,6 @@
     } else if (mode === 'play' && !night && event.code === 'KeyB') {
       event.preventDefault();
       tower.chimeNow();
-    } else if (mode === 'play' && !night && event.code === 'KeyG') {
-      event.preventDefault();
-      tower.useGift();
     } else if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
       pause();

@@ -21,9 +21,10 @@
     candy:  ['#8e1230', '#c81f3e', '#f5475a', '#ff9d94', '#fff', '#fff4f4'],
     ginger: ['#5a2a12', '#8a4a22', '#b8763c', '#e0a86a', '#fff3d8', '#fff']
   };
-  // Flying-gift MVP: three blessings and two curses. A courier crosses the
-  // sky, auto-drops into a one-slot inventory, and the player spends it on
-  // the following box with G. Never touches the live box's landing math.
+  // Flying-gift: three blessings and two curses. A courier flies through the
+  // gap between the falling box and the tower, and catching it automatically
+  // arms the next box. No key press needed, so touch and desktop play alike.
+  // Never touches the live box's landing math.
   const GOOD_GIFTS = ['turbo', 'mirror', 'double'];
   const BAD_GIFTS = ['banana', 'ink'];
   const ease = v => 1 - (1 - Math.min(1, v)) ** 3;
@@ -95,9 +96,8 @@
       this.chime = 0;
       this.chimes = 2;
       this.recharged = false;
-      // Flying gifts: one optional, player-triggered modifier per box. The
-      // courier crosses the sky; catching it fills a single slot. The player
-      // spends the held gift on the *next* box with G, never on the live one.
+      // Flying gifts: one auto-armed modifier per courier. `slot` is the HUD
+      // preview of the gift already queued for the next box, cleared on spawn.
       this.fly = null;
       this.slot = null;
       this.nextFlyAt = 5;
@@ -136,22 +136,22 @@
       this.fly = {
         kind: this.pickFlyKind(), dir,
         x: dir > 0 ? -22 : this.W + 22,
-        y: this.H * .18 + hash01(this.level * 31 + 4) * this.H * .12,
+        // Small deterministic bob around the centre of the drop gap.
+        bob: (hash01(this.level * 31 + 4) - .5) * 12,
         age: 0, life: 2.4, caught: false
       };
       this.dispatch('fly', this.fly.kind);
     }
-    // Spend a held gift on the following box. Returns false when the slot is
-    // empty or a curse is suppressed by the current rescue / beat guard.
-    useGift() {
-      if (!this.slot || this.phase !== 'swing') return false;
-      const kind = this.slot;
+    // A caught gift arms the *next* box automatically. No inventory decision,
+    // no key press — catching is the whole interaction. Guard windows still
+    // refuse curses so a revive is never punished by an instant speed surge.
+    armGift(kind) {
       const bad = BAD_GIFTS.includes(kind);
       if (bad && (this.rescue > 0 || this.chime > 0)) {
         this.dispatch('blocked', kind);
         return false;
       }
-      this.slot = null;
+      this.slot = kind;
       if (kind === 'turbo') this.nextSpeedMul = .78;
       else if (kind === 'banana') this.nextSpeedMul = 1.22;
       else if (kind === 'mirror') this.nextToleranceMul = 1.5;
@@ -182,9 +182,10 @@
       this.nextSpeedMul = this.nextToleranceMul = 1;
       this.boxScoreMul = this.nextScoreMul;
       this.nextScoreMul = 1;
-      // A courier may cross the sky this turn. Its catch only fills a slot;
-      // the gift is inert until the player spends it on the next box.
-      // Deterministic 4-6 box cadence, identical for every player.
+      // The queued gift has now taken effect on this box; clear the preview.
+      this.slot = null;
+      // A courier may cross the drop gap this turn. Catching it auto-arms the
+      // following box. Deterministic 4-6 box cadence for every player.
       if (this.level >= this.nextFlyAt && !this.fly) {
         this.summonFly();
         this.nextFlyAt = this.level + 4 + Math.floor(hash01(this.level * 7 + 1) * 3);
@@ -210,12 +211,12 @@
         const fly = this.fly;
         fly.age += dt;
         fly.x += fly.dir * this.W * .62 * dt;
-        // Auto-catch near the centre: fills the slot with a popup, but the
-        // gift stays inert until useGift() spends it on the next box.
+        // Auto-catch near the centre: the gift arms the next box right away,
+        // so touch players never need a keyboard shortcut.
         if (!fly.caught && Math.abs(fly.x - this.W / 2) < this.W * .06) {
           fly.caught = true;
-          this.slot = fly.kind;
           this.dispatch('catch', fly.kind);
+          this.armGift(fly.kind);
         }
         if (fly.x < -30 || fly.x > this.W + 30 || fly.age > fly.life) this.fly = null;
       }
@@ -672,13 +673,15 @@
       }
       g.globalAlpha = 1;
     }
-    // The flying courier: a tiny wrapped parcel with a ribbon streak. Pure
-    // canvas decoration over the sky; catching is handled in advance().
-    courier() {
+    // The flying courier: a tiny wrapped parcel crossing the drop gap between
+    // the falling box and the tower. Pure canvas decoration; catching and the
+    // auto-arm are handled in advance().
+    courier(topY, gap) {
       const fly = this.fly;
       if (!fly || fly.caught) return;
       const g = this.g;
-      const x = Math.round(fly.x), y = Math.round(fly.y + Math.sin(fly.age * 9) * 2);
+      const x = Math.round(fly.x);
+      const y = Math.round(topY - gap * .5 + fly.bob + Math.sin(fly.age * 9) * 2);
       const bad = BAD_GIFTS.includes(fly.kind);
       const face = bad ? '#7a1230' : '#b9820f';
       const ribbon = bad ? '#ff6f7d' : '#fff2a8';
@@ -758,12 +761,15 @@
           Math.round(Math.cos(this.fall.age * 83) * shake * .6));
       }
       if (this.festival && animate) this.fireworks();
-      if (animate) this.courier();
       const left = this.W / 2 - this.camera;
       const anchor = Math.round(this.H * .85);
       const rise = Math.max(0, this.scroll * STEP - this.H * .23);
       const base = Math.round(anchor + rise);
       const topY = base - this.level * STEP;
+      // Wider drop gap: the courier now flies through it instead of the sky,
+      // visually tying the random gift to the stack it will affect. Cosmetic
+      // only — DROP timing, tolerance and land() are untouched.
+      const gap = Math.min(this.H * .26, 116);
       if (base < this.H) this.platform(left, base);
       const start = Math.max(1, this.level - Math.ceil(this.H/STEP));
       const settling = animate && this.phase === 'settle';
@@ -782,11 +788,11 @@
         lower = top;
       }
       if (animate && this.dangerLevel() === 2) this.cracks(Math.round(last(this.boxes).x + left), topY);
+      if (animate) this.courier(topY, gap);
       if (this.phase === 'save') {
-        this.escort(left, topY, Math.min(this.H * .205, 92));
+        this.escort(left, topY, gap);
       } else if (this.gift) {
         const gift = this.gift, cx = gift.x + left;
-        const gap = Math.min(this.H*.205, 92);
         let y = topY - gap;
         let height = STEP;
         if (this.phase === 'swing') {

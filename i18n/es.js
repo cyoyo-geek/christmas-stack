@@ -707,7 +707,7 @@ CYI18N.register('es', {
   '♪ 节拍': '♪ Compás',
   '，可让摆动': ', ralentiza el balanceo durante ',
   '、完美范围放宽，每局 2 次，5 连再回 1 次。': ', amplía la zona perfecta. Dos por partida, uno más en cada cinco seguidos.',
-  '经典模式天上会飞过礼物，接住后按 G 或点顶栏 ◈ 用到下一盒：涡轮糖减速、糖霜镜放宽、双倍铃加分；香蕉皮加速、墨水弹收窄，保护期内会自动挡下坏礼。': 'En modo clásico un regalo cruza el cielo. Atrápalo y pulsa G o toca el ◈ superior para usarlo en la siguiente caja: Caramelo Turbo ralentiza, Espejo de Azúcar amplía la zona perfecta, Campana Doble duplica la puntuación; Cáscara de Plátano acelera, Bomba de Tinta reduce la zona. La protección bloquea las maldiciones.',
+  '经典模式的礼物会从下落礼盒与塔顶之间飞过，接住后自动作用于下一盒：涡轮糖减速、糖霜镜放宽、双倍铃加分；香蕉皮加速、墨水弹收窄，保护期内会自动挡下坏礼。': 'En modo clásico un regalo cruza el hueco entre la caja que cae y la torre. Al atraparlo se aplica automáticamente a la siguiente caja: Caramelo Turbo ralentiza, Espejo de Azúcar amplía la zona perfecta, Campana Doble duplica la puntuación; Cáscara de Plátano acelera, Bomba de Tinta reduce la zona. La protección bloquea las maldiciones.',
   '飞掠礼物：按 G 使用': 'Regalo volador: pulsa G para usar',
   '按 G 用到下一盒': 'Pulsa G para usar en la siguiente caja',
   '收到礼物！': '¡Regalo recibido!',
@@ -732,4 +732,6 @@ CYI18N.register('es', {
   '双倍铃！下一盒双倍分': '¡Campana Doble! Siguiente caja puntúa doble',
   '香蕉皮！下一盒加速': '¡Cáscara de Plátano! Siguiente caja rápida',
   '墨水弹！下一盒变难': '¡Bomba de Tinta! Siguiente caja difícil',
+  '飞掠礼物：接住后自动生效': 'Regalo volador: se activa al atraparlo',
+  '下一盒生效': 'efecto en la siguiente caja',
 });
