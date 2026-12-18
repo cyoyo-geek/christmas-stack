@@ -21,6 +21,11 @@
     candy:  ['#8e1230', '#c81f3e', '#f5475a', '#ff9d94', '#fff', '#fff4f4'],
     ginger: ['#5a2a12', '#8a4a22', '#b8763c', '#e0a86a', '#fff3d8', '#fff']
   };
+  // Flying-gift MVP: three blessings and two curses. A courier crosses the
+  // sky, auto-drops into a one-slot inventory, and the player spends it on
+  // the following box with G. Never touches the live box's landing math.
+  const GOOD_GIFTS = ['turbo', 'mirror', 'double'];
+  const BAD_GIFTS = ['banana', 'ink'];
   const ease = v => 1 - (1 - Math.min(1, v)) ** 3;
   const last = items => items[items.length - 1];
   // Deterministic 0..1 hash from an integer. Every player meets the same
@@ -90,6 +95,16 @@
       this.chime = 0;
       this.chimes = 2;
       this.recharged = false;
+      // Flying gifts: one optional, player-triggered modifier per box. The
+      // courier crosses the sky; catching it fills a single slot. The player
+      // spends the held gift on the *next* box with G, never on the live one.
+      this.fly = null;
+      this.slot = null;
+      this.nextFlyAt = 5;
+      this.badRun = 0;
+      this.goodRun = 0;
+      this.nextScoreMul = 1;
+      this.boxScoreMul = 1;
       this.fall = null;
       this.spawn();
       this.paint();
@@ -101,6 +116,49 @@
       const kind = r < .11 ? 'gold' : r < .19 ? 'candy' : r < .27 ? 'ginger' : 'normal';
       if (kind !== 'normal') this.lastSpecial = this.level;
       return kind;
+    }
+    // Flying-gift courier. Direction and kind are seeded by the level so all
+    // players meet the same gifts at the same time — no skill from randomness.
+    // Pity: never more than two curses or four blessings in a row.
+    pickFlyKind() {
+      let bad;
+      if (this.badRun >= 2) bad = false;
+      else if (this.goodRun >= 4) bad = true;
+      else bad = hash01(this.level * 13 + 5) < .3;
+      const pool = bad ? BAD_GIFTS : GOOD_GIFTS;
+      const kind = pool[Math.floor(hash01(this.level * 17 + 9) * pool.length)];
+      if (bad) { this.badRun++; this.goodRun = 0; }
+      else { this.goodRun++; this.badRun = 0; }
+      return kind;
+    }
+    summonFly() {
+      const dir = hash01(this.level * 23 + 2) > .5 ? 1 : -1;
+      this.fly = {
+        kind: this.pickFlyKind(), dir,
+        x: dir > 0 ? -22 : this.W + 22,
+        y: this.H * .18 + hash01(this.level * 31 + 4) * this.H * .12,
+        age: 0, life: 2.4, caught: false
+      };
+      this.dispatch('fly', this.fly.kind);
+    }
+    // Spend a held gift on the following box. Returns false when the slot is
+    // empty or a curse is suppressed by the current rescue / beat guard.
+    useGift() {
+      if (!this.slot || this.phase !== 'swing') return false;
+      const kind = this.slot;
+      const bad = BAD_GIFTS.includes(kind);
+      if (bad && (this.rescue > 0 || this.chime > 0)) {
+        this.dispatch('blocked', kind);
+        return false;
+      }
+      this.slot = null;
+      if (kind === 'turbo') this.nextSpeedMul = .78;
+      else if (kind === 'banana') this.nextSpeedMul = 1.22;
+      else if (kind === 'mirror') this.nextToleranceMul = 1.5;
+      else if (kind === 'ink') this.nextToleranceMul = .8;
+      else if (kind === 'double') this.nextScoreMul = 2;
+      this.dispatch('usegift', kind);
+      return true;
     }
     spawn() {
       const support = last(this.boxes);
@@ -122,6 +180,15 @@
       this.tolerance = Math.max(4.6, 7 - this.level * .1) *
         (this.nextToleranceMul || 1) * (relief ? 1.5 : 1) * (chimeOn ? 1.8 : 1);
       this.nextSpeedMul = this.nextToleranceMul = 1;
+      this.boxScoreMul = this.nextScoreMul;
+      this.nextScoreMul = 1;
+      // A courier may cross the sky this turn. Its catch only fills a slot;
+      // the gift is inert until the player spends it on the next box.
+      // Deterministic 4-6 box cadence, identical for every player.
+      if (this.level >= this.nextFlyAt && !this.fly) {
+        this.summonFly();
+        this.nextFlyAt = this.level + 4 + Math.floor(hash01(this.level * 7 + 1) * 3);
+      }
       // Pure readout fields for pulse feedback; never read back by judgment.
       this.pulsing = pulseOf(this.level) > 0;
       this.nextPulse = pulseOf(this.level + 1);
@@ -139,6 +206,19 @@
       if (this.fall) this.fall.age += dt;
       this.festival = Math.max(0, this.festival - dt);
       if (this.chime > 0) this.chime = Math.max(0, this.chime - dt);
+      if (this.fly) {
+        const fly = this.fly;
+        fly.age += dt;
+        fly.x += fly.dir * this.W * .62 * dt;
+        // Auto-catch near the centre: fills the slot with a popup, but the
+        // gift stays inert until useGift() spends it on the next box.
+        if (!fly.caught && Math.abs(fly.x - this.W / 2) < this.W * .06) {
+          fly.caught = true;
+          this.slot = fly.kind;
+          this.dispatch('catch', fly.kind);
+        }
+        if (fly.x < -30 || fly.x > this.W + 30 || fly.age > fly.life) this.fly = null;
+      }
       for (const bit of this.bits) {
         if (bit.delay > 0) { bit.delay -= dt; continue; }
         bit.age += dt;
@@ -238,8 +318,8 @@
       // Candy slows the next swing; ginger widens the next perfect window.
       if (gift.kind === 'candy') this.nextSpeedMul = .72;
       else if (gift.kind === 'ginger') this.nextToleranceMul = 1.5;
-      this.score += (perfect ? 100 : near ? 65 : 50) + (bonus ? 200 : 0) +
-        (gold ? 150 : gift.kind !== 'normal' ? 50 : 0);
+      this.score += ((perfect ? 100 : near ? 65 : 50) + (bonus ? 200 : 0) +
+        (gold ? 150 : gift.kind !== 'normal' ? 50 : 0)) * this.boxScoreMul;
       this.oldScroll = this.scroll;
       this.oldCamera = this.camera;
       this.boxes.push(gift);
@@ -592,6 +672,28 @@
       }
       g.globalAlpha = 1;
     }
+    // The flying courier: a tiny wrapped parcel with a ribbon streak. Pure
+    // canvas decoration over the sky; catching is handled in advance().
+    courier() {
+      const fly = this.fly;
+      if (!fly || fly.caught) return;
+      const g = this.g;
+      const x = Math.round(fly.x), y = Math.round(fly.y + Math.sin(fly.age * 9) * 2);
+      const bad = BAD_GIFTS.includes(fly.kind);
+      const face = bad ? '#7a1230' : '#b9820f';
+      const ribbon = bad ? '#ff6f7d' : '#fff2a8';
+      for (let i = 1; i <= 4; i++) {
+        g.globalAlpha = .18 * (5 - i);
+        this.rect(Math.round(x - fly.dir * i * 7), y + 5, 3, 1, ribbon);
+      }
+      g.globalAlpha = 1;
+      this.rect(x - 8, y - 6, 16, 13, ink);
+      this.rect(x - 7, y - 5, 14, 11, face);
+      this.rect(x - 7, y - 5, 14, 3, bad ? '#f5475a' : '#ffd24a');
+      this.rect(x - 2, y - 6, 4, 13, ribbon);
+      this.rect(x - 1, y - 10, 2, 5, ribbon);
+      this.spark(x - 11, y - 3, ribbon);
+    }
     // Fine cracks bloom on the top box when the tower enters the critical tier.
     // Pure canvas decoration; never changes width, judgment or state.
     cracks(cx, topY) {
@@ -656,6 +758,7 @@
           Math.round(Math.cos(this.fall.age * 83) * shake * .6));
       }
       if (this.festival && animate) this.fireworks();
+      if (animate) this.courier();
       const left = this.W / 2 - this.camera;
       const anchor = Math.round(this.H * .85);
       const rise = Math.max(0, this.scroll * STEP - this.H * .23);

@@ -286,6 +286,32 @@
       case 'recharge':
         chime([81, 86, 90, 93], .06, .09);
         break;
+      case 'fly':
+        // Sleigh-bell whiz: a short high run sweeping past the listener.
+        for (let i=0;i<4;i++) note(mix,bell,94-i*4,now+i*.045,.12,.045,84-i*8);
+        break;
+      case 'catch':
+        // Soft pop as the parcel lands in the slot.
+        note(mix, 'sine', 74, now, .12, .12, 88);
+        note(mix, bell, 92, now + .05, .16, .05);
+        break;
+      case 'usegift': {
+        // Blessing rises, curse dips — signalled by the gift kind.
+        const bad = kind === 'banana' || kind === 'ink';
+        if (bad) {
+          note(mix, 'sawtooth', 58, now, .2, .07, 43);
+          note(mix, 'triangle', 64, now + .09, .16, .06, 49);
+        } else {
+          chime([78, 83, 90], .055, .085);
+          note(mix, 'sine', 95, now + .12, .22, .045, 101);
+        }
+        break;
+      }
+      case 'blocked':
+        // Dull thud: the guard swatted a curse away.
+        note(mix, 'sine', 48, now, .18, .14, 38);
+        chime([79, 83], .06, .06, .1);
+        break;
       case 'rebuild':
         // Slivers tumble away, then a firm re-set chime.
         for (let i=0;i<4;i++) note(mix,'triangle',70-i*6,now+i*.04,.1,.06,52-i*6);

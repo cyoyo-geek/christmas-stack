@@ -90,12 +90,44 @@
     if (event === 'miss') sound.fx('boing');
   }
 
+  // Flying-gift HUD: the slot mirrors tower.slot. The little mark names the
+  // held gift; red tint flags a curse. syncGift() is cheap and idempotent.
+  const giftLabel = {
+    turbo: ['涡轮糖', '快'], mirror: ['糖霜镜', '准'], double: ['双倍铃', '×2'],
+    banana: ['香蕉皮', '急'], ink: ['墨水弹', '糊']
+  };
+  const BAD_GIFTS = ['banana', 'ink'];
+  function syncGift() {
+    const slot = $('giftSlot'), kind = tower.slot;
+    if (slot.dataset.kind === (kind || '')) return;
+    slot.dataset.kind = kind || '';
+    const tr = window.t || (s => s);
+    if (!kind) {
+      slot.hidden = false;
+      slot.removeAttribute('data-tier');
+      slot.dataset.empty = '1';
+      $('giftMark').textContent = '·';
+      slot.setAttribute('aria-label', tr('飞掠礼物：按 G 使用'));
+      return;
+    }
+    slot.removeAttribute('data-empty');
+    slot.hidden = false;
+    slot.dataset.tier = BAD_GIFTS.includes(kind) ? 'bad' : 'good';
+    const label = giftLabel[kind] || [kind, '?'];
+    $('giftMark').textContent = label[1];
+    slot.setAttribute('aria-label', `${label[0]} · ${tr('按 G 用到下一盒')}`);
+    slot.classList.remove('armed');
+    void slot.offsetWidth;
+    slot.classList.add('armed');
+  }
+
   function scene(next, fresh = false) {
     mode = next;
     app.dataset.screen = next;
     app.dataset.night = String(night);
     $('balanceHUD').hidden = !night;
     $('chime').hidden = night || next === 'home' || next === 'review';
+    $('giftSlot').hidden = night || next !== 'play';
     $('stars').hidden = night;
     $('best').hidden = night;
     $('unit').textContent = night ? '盒' : '层';
@@ -157,6 +189,7 @@
       tower.advance(elapsed);
       const usable = tower.phase === 'swing' && tower.chimes > 0 && tower.chime <= 0;
       if ($('chime').disabled === usable) $('chime').disabled = !usable;
+      syncGift();
     }
     // Pulse forecast: warns one block ahead, part of the readable tension wave.
     const warn = !night && tower.phase === 'swing' && tower.nextPulse > 0;
@@ -244,6 +277,8 @@
       updateNight();
     } else tower.start();
     $('chimes').textContent = tower.chimes;
+    $('giftSlot').dataset.kind = 'reset';
+    syncGift();
     scene('play', true);
     sound.fx('tap');
   }
@@ -372,8 +407,34 @@
   }
   const stages = {5:'雪村奠基！', 10:'极光出现了！', 15:'穿过云层啦！', 20:'北极近在眼前！', 25:'圣诞快乐！'};
   const giftCall = {gold:'金铃赐福！', candy:'糖果减速！', ginger:'姜饼稳如山！'};
+  const giftCallFly = {
+    turbo:'涡轮糖！下一盒放慢', mirror:'糖霜镜！下一盒更准', double:'双倍铃！下一盒双倍分',
+    banana:'香蕉皮！下一盒加速', ink:'墨水弹！下一盒变难'
+  };
   function onEvent(event, kind = 'normal', quality = 1) {
     if (event === 'end') { result(); return; }
+    if (event === 'fly') {
+      sound.fx('fly');
+      syncGift();
+      return;
+    }
+    if (event === 'catch') {
+      sound.fx('catch');
+      syncGift();
+      popup(giftLabel[kind] ? giftLabel[kind][0] + '！按 G 用' : '收到礼物！');
+      return;
+    }
+    if (event === 'usegift') {
+      sound.fx('usegift', 1, kind);
+      syncGift();
+      popup(giftCallFly[kind] || '礼物生效！');
+      return;
+    }
+    if (event === 'blocked') {
+      sound.fx('blocked');
+      popup('保护中，坏礼被挡下');
+      return;
+    }
     sound.fx(quality < .5 ? 'rough' : event, tower.streak, kind);
     if (['perfect', 'bonus', 'streak', 'near', 'land', 'miss'].includes(event)) emote(event, quality);
     if (event === 'rescue') { reliefPending = true; return; }
@@ -546,6 +607,8 @@
   $('rotate').onclick = () => { if (night && mode==='play') balance.rotate(); game.focus({preventScroll:true}); };
   $('melt').onclick = () => { if (night && mode==='play') balance.melt(); game.focus({preventScroll:true}); };
   $('chime').onclick = () => { if (!night && mode==='play') tower.chimeNow(); game.focus({preventScroll:true}); };
+  const spendGift = () => { if (!night && mode==='play') tower.useGift(); game.focus({preventScroll:true}); };
+  $('giftSlot').onclick = spendGift;
   $('pause').onclick = pause;
   $('resume').onclick = resume;
   $('tauntToggle').onclick = () => {
@@ -639,6 +702,9 @@
     } else if (mode === 'play' && !night && event.code === 'KeyB') {
       event.preventDefault();
       tower.chimeNow();
+    } else if (mode === 'play' && !night && event.code === 'KeyG') {
+      event.preventDefault();
+      tower.useGift();
     } else if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
       pause();
