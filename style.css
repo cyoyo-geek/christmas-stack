@@ -351,3 +351,10 @@ dialog .pixel { min-height: 2.3em; font-size: 1.17em; width: 82%; margin: .62em 
 #nightVerdict { font-size:.88em; margin:-.7em 0 1em; color:#a8ffd0; }
 #nightVerdict[data-tone=naughty] { color:#ffc58a; }
 @media (max-aspect-ratio:4/5) { #giftList,#wobble { top:37%; } }
+
+html:not(:lang(zh)) .recordLabel{display:none}
+@media(max-width:585px){
+  html:not(:lang(zh)) #best{font-size:clamp(12px,3.55vw,16px)}
+  html:not(:lang(zh)) #guide{padding-inline:10px;text-wrap:balance}
+  html:not(:lang(zh)) #app[data-screen=home] #dailyChallenge{max-width:96vw;text-wrap:balance}
+}

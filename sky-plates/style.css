@@ -47,3 +47,24 @@ dialog #menu,dialog #back{display:block;margin:12px auto 0;color:var(--ink);back
 @media(max-height:530px) and (orientation:landscape){
  header{top:6px}.marquee{top:49px;inset-inline:10px}h1{font-size:34px}#mission,#hud{padding:2px 7px}footer{bottom:5px}#home{bottom:38px;padding:4px 7px}#notice{top:27%}
 }
+
+#notice{width:max-content;max-width:94vw;white-space:normal;text-align:center;line-height:1.25;text-wrap:balance}
+@media(max-width:620px){
+  html:not(:lang(zh)) .marquee{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  html:not(:lang(zh)) h1{font-size:clamp(19px,6.9vw,36px);white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
+  html:not(:lang(zh)) header{gap:4px;inset-inline:7px}
+  html:not(:lang(zh)) header nav{gap:3px}
+  html:not(:lang(zh)) header :is(a,button,nav>span){font-size:clamp(10px,3vw,13px);padding-inline:5px}
+  html:not(:lang(zh)) #notice{font-size:clamp(13px,3.5vw,17px)}
+  html:not(:lang(zh)) :is(#hud,.stats){font-size:11px;gap:6px;white-space:normal}
+  html:not(:lang(zh)) :is(.legend,footer){font-size:clamp(10px,2.8vw,12px);gap:5px;max-width:98vw;white-space:normal;text-align:center}
+  html:not(:lang(zh)) fieldset{min-width:0;font-size:13px}
+  html:not(:lang(zh)) fieldset label{padding-inline:5px}
+  html:not(:lang(zh)) :is(#panel,#home){flex-wrap:wrap;justify-content:center;gap:6px;max-width:94vw}
+}
+@media(max-width:900px) and (orientation:landscape){
+  html:not(:lang(zh)) h1{white-space:normal;font-size:22px}
+  html:not(:lang(zh)) #mission{min-width:0;font-size:12px}
+  html:not(:lang(zh)) #notice{top:36%;font-size:14px}
+  html:not(:lang(zh)) :is(#hud,.stats){font-size:11px;gap:6px}
+}

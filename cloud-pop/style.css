@@ -194,3 +194,10 @@ kbd { font: inherit; border-radius: 3px; background: #2a224f26; padding: 2px 4px
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+html:not(:lang(zh)) .sticker {
+  width:max-content; max-width:99%; white-space:normal; overflow-wrap:anywhere;
+  text-wrap:balance; padding-inline:3px; font-size:clamp(9px,calc(var(--size) * .113),12px);
+}
+
+html:not(:lang(zh)) .status {width:max-content;max-width:95%;text-align:center;white-space:normal;text-wrap:balance}

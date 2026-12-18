@@ -58,3 +58,10 @@ h2{margin:0 0 14px;font-size:27px}p{line-height:1.7}#rules p{text-align:left}#ru
 html:not(:lang(zh)) #intro h1{font-size:min(8vw,10dvh);letter-spacing:-.03em}
 html:not(:lang(zh)) #cue,html:not(:lang(zh)) #live{font-size:clamp(13px,3.75vmin,25px);max-width:92%;text-align:center;white-space:normal}
 html:not(:lang(zh)) #hud>div{font-size:12px;padding-inline:7px}
+
+html:lang(en) h1 span,html:lang(es) h1 span{margin-left:.16em}
+html:lang(es) h1{font-size:min(7.3vw,9dvh)}
+html:not(:lang(zh)) #intro .tips{white-space:normal;width:max-content;max-width:93%;text-align:center}
+html:not(:lang(zh)) #intro .play{font-size:clamp(16px,5vw,24px);line-height:1.15}
+html:not(:lang(zh)) #duck{font-size:clamp(12px,2.9vmin,18px)}
+html:not(:lang(zh)) #duck svg{height:20px}
