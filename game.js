@@ -60,6 +60,7 @@
     app.dataset.screen = next;
     app.dataset.night = String(night);
     $('balanceHUD').hidden = !night;
+    $('chime').hidden = night || next === 'home' || next === 'review';
     $('stars').hidden = night;
     $('best').hidden = night;
     $('unit').textContent = night ? '盒' : '层';
@@ -109,7 +110,19 @@
         }
       }
       if (balance.level >= 2) $('drift').firstElementChild.style.left = (50 + balance.drift*2.25)+'%';
-    } else tower.advance(elapsed);
+      // Wind strip mirrors windAt(): lit/red only during the pushing beat.
+      const blow = !!balance.weather.gust && balance.windAt() > 0 && balance.steady <= 0;
+      const windMeter = $('windMeter');
+      const phase = blow ? 'blow' : 'calm';
+      if (windMeter.dataset.phase !== phase) {
+        windMeter.dataset.phase = phase;
+        $('windLabel').textContent = blow ? '风力 · 吹！稳住' : '风力 · 间歇 · 可落盒';
+      }
+    } else {
+      tower.advance(elapsed);
+      const usable = tower.phase === 'swing' && tower.chimes > 0 && tower.chime <= 0;
+      if ($('chime').disabled === usable) $('chime').disabled = !usable;
+    }
     // Pulse forecast: warns one block ahead, part of the readable tension wave.
     const warn = !night && tower.phase === 'swing' && tower.nextPulse > 0;
     if ($('forecast').hidden === warn) $('forecast').hidden = !warn;
@@ -195,6 +208,7 @@
       balance.start();
       updateNight();
     } else tower.start();
+    $('chimes').textContent = tower.chimes;
     scene('play', true);
     sound.fx('tap');
   }
@@ -267,7 +281,7 @@
       updateNight();
     } else if (event === 'coldWind') {
       sound.fx('coldWind');
-      popup('一阵冷风吹过！');
+      popup(quality < 0 ? '冷风 ← 向左，等风停' : '冷风 → 向右，等风停');
     } else if (event === 'bell') {
       sound.fx('bell');
     } else if (event === 'bellCrash') {
@@ -327,11 +341,31 @@
     if (event === 'end') { result(); return; }
     sound.fx(quality < .5 ? 'rough' : event, tower.streak, kind);
     if (event === 'rescue') { reliefPending = true; return; }
+    if (event === 'chime') {
+      sound.fx('chime');
+      $('chimes').textContent = tower.chimes;
+      popup('叮当节拍！放慢 3 秒');
+      return;
+    }
+    if (event === 'recharge') {
+      sound.fx('recharge');
+      $('chimes').textContent = tower.chimes;
+      popup('五连击！节拍 +1');
+      return;
+    }
+    if (event === 'rebuild') {
+      const shed = typeof kind === 'number' ? kind : 0;
+      sound.fx('rebuild');
+      $('score').textContent = tower.level;
+      $('pts').textContent = tower.score + ' 分';
+      popup(shed ? `驯鹿拆掉 ${shed} 层，重新来！` : '稳住了，重新来！');
+      return;
+    }
     if (event === 'save') {
       clearTimeout(starTimer);
       marks(0);
       $('shield').hidden = true;
-      popup('驯鹿接住啦！再试一次');
+      popup('驯鹿接住啦！削掉窄块重建');
       return;
     }
     if (event === 'drop') { $('guide').hidden = true; return; }
@@ -475,6 +509,7 @@
   $('restart').onclick = () => start(night);
   $('rotate').onclick = () => { if (night && mode==='play') balance.rotate(); game.focus({preventScroll:true}); };
   $('melt').onclick = () => { if (night && mode==='play') balance.melt(); game.focus({preventScroll:true}); };
+  $('chime').onclick = () => { if (!night && mode==='play') tower.chimeNow(); game.focus({preventScroll:true}); };
   $('pause').onclick = pause;
   $('resume').onclick = resume;
   $('help').onclick = () => { sound.fx('tap'); show('rules', '玩法说明'); };
@@ -558,6 +593,9 @@
       if(event.code==='ArrowUp'||event.code==='KeyR') balance.rotate();
       else if(event.code==='KeyE') balance.melt();
       else balance.axis=event.code==='ArrowLeft'?-1:1;
+    } else if (mode === 'play' && !night && event.code === 'KeyB') {
+      event.preventDefault();
+      tower.chimeNow();
     } else if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
       pause();

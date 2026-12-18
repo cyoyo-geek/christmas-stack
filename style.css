@@ -350,7 +350,14 @@ dialog .pixel { min-height: 2.3em; font-size: 1.17em; width: 82%; margin: .62em 
 #wobbleMeter[data-level=high] i { background:#ff6b6b; animation:dangerBlink .34s steps(2) infinite; }
 #nightVerdict { font-size:.88em; margin:-.7em 0 1em; color:#a8ffd0; }
 #nightVerdict[data-tone=naughty] { color:#ffc58a; }
-@media (max-aspect-ratio:4/5) { #giftList,#wobble { top:37%; } }
+#chime { position:absolute; pointer-events:auto; right:max(var(--pad),env(safe-area-inset-right)); bottom:max(6vh,env(safe-area-inset-bottom)); padding:0 .85em; font-size:clamp(14px,2.3vmin,23px); height:2.6em; white-space:nowrap; --face:#3a2a78; --line:#c3b0ff; --shine:#6a4fc0; --shade:#1d1550; --edge:2px; --depth:3px; color:#efe4ff; }
+#chime b { color:var(--gold); }
+#chime:disabled { opacity:.45; }
+#windGauge { position:absolute; top:40%; right:max(var(--pad),env(safe-area-inset-right)); width:clamp(76px,12vmin,130px); text-align:right; font-size:clamp(12px,1.8vmin,19px); color:#cfe0ff; text-shadow:0 2px #101440; }
+#windMeter { height:8px; margin-top:.4em; background:#101a44; border:1px solid #7c90c9; }
+#windMeter i { display:block; height:100%; width:0; background:#7ec8ff; transition:width .1s linear; }
+#windMeter[data-phase=blow] i { width:100%!important; background:#ff8a6b; animation:dangerBlink .34s steps(2) infinite; }
+@media (max-aspect-ratio:4/5) { #giftList,#wobble { top:37%; } #windGauge { top:44%; } }
 
 html:not(:lang(zh)) .recordLabel{display:none}
 @media(max-width:585px){

@@ -23,7 +23,7 @@ class BalanceStack {
     // Keeping warm at 1.0 means the default balance is untouched.
     this.seasons = {
       warm: {amp:1, gust:1, deadline:0, snowEvery:4, windEvery:0, tremor:0},
-      cold: {amp:1.3, gust:1.22, deadline:-1, snowEvery:3, windEvery:6.5, tremor:.9}
+      cold: {amp:1.3, gust:1, deadline:-1, snowEvery:3, windEvery:9, tremor:.9}
     };
     this.season = 'warm';
     this.boon = null;
@@ -69,11 +69,27 @@ class BalanceStack {
   forecast() {
     const i=this.level%8;
     const direction = Math.floor(this.level/8)%2 ? -1 : 1;
-    const gust = i===4 ? .00021*direction : i===5 ? -.00013*direction : 0;
-    const label = ['雪夜 · 风平浪静','底座即将移动','底座缓移','风暴将至 · 限时落盒',
-      '暴雪 · '+(gust>0?'风向右 →':'← 风向左'),'雷暴 · '+(gust>0?'风向右 →':'← 风向左'),
+    // Gusts now pulse on a 2.4s beat (0.8s blow / 1.6s lull) instead of a
+    // constant shove. The gust value is the peak force; windAt() gates it.
+    const gust = i===4 ? .00015*direction : i===5 ? -.00009*direction : 0;
+    const arrow = gust>0 ? '风向右 →' : '← 风向左';
+    const label = ['雪夜 · 风平浪静','底座即将移动','底座缓移','风暴将至 · 看风停再放',
+      '暴雪 · 间歇阵风 '+arrow,'雷暴 · 间歇阵风 '+arrow,
       '风停了 · 放稳再走','极光 · 安全窗口'][i];
-    return {label, gust, scary:i>=3&&i<=5, lightning:i===5, calm:i>=6};
+    return {label, gust, gustDir:Math.sign(gust), scary:i>=3&&i<=5, lightning:i===5, calm:i>=6};
+  }
+  // 0..1 envelope of the 2.4s gust cycle: blow .8s, rest 1.6s. Read by both
+  // the physics force and the HUD meter, so what you see is what pushes.
+  windAt() {
+    if (!this.weather || !this.weather.gust) return 0;
+    if (this.steady > 0) return 0; // a melt/verdict window grants full immunity
+    const p = this.clock % 2.4;
+    return p < .8 ? 1 : 0;
+  }
+  // Seconds until the next phase flip, for the readable countdown strip.
+  windWait() {
+    const p = this.clock % 2.4;
+    return p < .8 ? .8 - p : 2.4 - p;
   }
   newGift() {
     this.phase = 'aim';
@@ -226,12 +242,12 @@ class BalanceStack {
     if (this.phase === 'aim') this.move(this.x+this.axis*dt*148);
     this.camera += (this.height-this.camera)*Math.min(1,dt*10);
     this.time += dt;
-    // Cold season adds a periodic gust even outside storm rounds.
+    // Cold season gusts on a fixed beat with an alternating, readable side.
     if (cfg.windEvery && this.level>=2 && (this.windTimer+=dt)>=cfg.windEvery) {
       this.windTimer=0;
-      this.windDir=Math.random()<.5?-1:1;
-      this.windPush=.9;
-      this.emit('coldWind');
+      this.windDir=-this.windDir;
+      this.windPush=.7;
+      this.emit('coldWind', this.windDir);
     }
     if (this.phase==='aim' && this.deadline) {
       this.remaining=Math.max(0,this.remaining-dt);
@@ -254,20 +270,25 @@ class BalanceStack {
       this.clock+=step;
       if (this.steady>0) this.steady=Math.max(0,this.steady-step);
       if (this.snowFall>0) this.snowFall=Math.max(0,this.snowFall-step);
-      const target=this.level<2||this.weather.calm||this.steady>0?0:Math.min(19,7+this.level*.9)*cfg.amp;
+      // A windy round halves the floor sway: one hazard at a time, so the
+      // player can read the gust instead of fighting two random sources.
+      const swayCut=this.weather.gust?.6:1;
+      const target=this.level<2||this.weather.calm||this.steady>0?0:Math.min(19,7+this.level*.9)*cfg.amp*swayCut;
       this.amp+=(target-this.amp)*step*1.5;
       this.drift=this.amp*Math.sin(this.clock*1.04);
       const tremor=cfg.tremor&&this.level>=2?cfg.tremor*Math.sin(this.clock*17):0;
       Matter.Body.setPosition(this.floor,{x:this.drift+tremor,y:19},true);
-      if(this.phase==='fall' && this.weather.gust && this.time<.28) {
+      // Pulsed gust: only during the blow slice of the beat. HUD reads windAt()
+      // so the lit phase is exactly the phase that applies force.
+      if(this.phase==='fall' && this.windAt()) {
         const b=this.items.at(-1).body;
         Matter.Body.applyForce(b,b.position,{x:this.weather.gust*cfg.gust*b.mass,y:0});
       }
-      if (this.windPush>0) {
+      if (this.windPush>0 && this.steady<=0) {
         this.windPush=Math.max(0,this.windPush-step);
         if (this.phase==='fall') {
           const b=this.items.at(-1).body;
-          Matter.Body.applyForce(b,b.position,{x:this.windDir*.00016*b.mass,y:0});
+          Matter.Body.applyForce(b,b.position,{x:this.windDir*.0001*b.mass,y:0});
         }
       }
       Matter.Engine.update(this.engine,step*1000);

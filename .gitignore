@@ -2,3 +2,8 @@
 /dist/
 /.vercel/
 .env*
+/.keys.json
+/.keys.txt
+/.patch.cjs
+/.playwright-cli/
+/.workbuddy/

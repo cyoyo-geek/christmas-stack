@@ -212,6 +212,19 @@
         chime([78, 81, 86, 93], .09, .1, .22);
         chime([90, 93], .08, .074, .74);
         break;
+      case 'chime':
+        // Slow-time shimmer: a downward glass run that feels like time stretching.
+        for (let i=0;i<5;i++) note(mix,bell,90-i*3,now+i*.055,.42,.055,88-i*9);
+        note(mix,'sine',57,now,.5,.09,40);
+        break;
+      case 'recharge':
+        chime([81, 86, 90, 93], .06, .09);
+        break;
+      case 'rebuild':
+        // Slivers tumble away, then a firm re-set chime.
+        for (let i=0;i<4;i++) note(mix,'triangle',70-i*6,now+i*.04,.1,.06,52-i*6);
+        chime([74, 81, 86], .08, .1, .2);
+        break;
       case 'miss':
         note(mix, 'triangle', 73, now, .32, .12, 49);
         note(mix, 'sine', 49, now + .12, .24, .24, 24);

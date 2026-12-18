@@ -86,6 +86,10 @@
       this.nextSpeedMul = this.nextToleranceMul = 1;
       this.lastSpecial = -9;
       this.aimSum = this.aimCount = 0;
+      // Chime skill: two slow-motion windows per run, rechargeable once at 5 combo.
+      this.chime = 0;
+      this.chimes = 2;
+      this.recharged = false;
       this.fall = null;
       this.spawn();
       this.paint();
@@ -105,14 +109,18 @@
       this.offset = -this.dir * this.range;
       const relief = this.rescue > 0;
       if (relief) this.rescue--;
+      // Chime window is a second, independent modifier stack. Both mul on top
+      // of the base curve; neither touches the landing judgment.
+      const chimeOn = this.chime > 0;
       this.speed = Math.min(185, 77 + 5.25 * this.level) *
-        (this.nextSpeedMul || 1) * (relief ? .68 : 1) * (1 + pulseOf(this.level));
+        (this.nextSpeedMul || 1) * (relief ? .68 : 1) * (chimeOn ? .62 : 1) *
+        (1 + pulseOf(this.level));
       this.gift = {
         x: support.x + this.offset, w: support.w,
         i: this.level % papers.length, kind: this.pickKind()
       };
       this.tolerance = Math.max(4.6, 7 - this.level * .1) *
-        (this.nextToleranceMul || 1) * (relief ? 1.5 : 1);
+        (this.nextToleranceMul || 1) * (relief ? 1.5 : 1) * (chimeOn ? 1.8 : 1);
       this.nextSpeedMul = this.nextToleranceMul = 1;
       // Pure readout fields for pulse feedback; never read back by judgment.
       this.pulsing = pulseOf(this.level) > 0;
@@ -130,6 +138,7 @@
       this.t += dt;
       if (this.fall) this.fall.age += dt;
       this.festival = Math.max(0, this.festival - dt);
+      if (this.chime > 0) this.chime = Math.max(0, this.chime - dt);
       for (const bit of this.bits) {
         if (bit.delay > 0) { bit.delay -= dt; continue; }
         bit.age += dt;
@@ -160,12 +169,11 @@
         }
         case 'save':
           if (this.t >= (this.quiet.matches ? .32 : CATCH + LIFT + RELEASE)) {
-            // Replay the same box and its modifiers without rolling a new special.
-            this.dir = Math.sign(this.offset);
-            this.offset = -this.dir * this.range;
-            this.gift.x = support.x + this.offset;
-            this.phase = 'swing';
-            this.t = 0;
+            // Shed the slivers, then rebuild from a winnable width. The caught
+            // gift is gone for good; spawn rolls a fresh one from the new top.
+            const shed = this.rebuild();
+            this.spawn();
+            if (shed) this.dispatch('rebuild', shed);
           }
           break;
         case 'miss':
@@ -208,6 +216,12 @@
       const previous = this.streak;
       this.streak = perfect ? this.streak + 1 + (gold ? 1 : 0) : 0;
       this.longest = Math.max(this.streak, this.longest);
+      // A five-streak refunds one chime charge, once per run, capped at two.
+      if (this.streak >= 5 && !this.recharged && this.chimes < 2) {
+        this.chimes++;
+        this.recharged = true;
+        this.dispatch('recharge');
+      }
       const bonus = Math.floor(this.streak / 3) > Math.floor(previous / 3);
       if (perfect) {
         gift.x = support.x;
@@ -245,6 +259,44 @@
       this.scatter(gift, perfect, bonus, gift.kind);
       this.dispatch(milestone ? 'streak' : bonus ? 'bonus' : perfect ? 'perfect' : near ? 'near' : 'land',
         gift.kind, perfect ? 1 : quality);
+    }
+    // Player-triggered slow-motion window. Only usable mid-swing, two charges
+    // a run, one refunded at a five-streak. Never touches the landing math.
+    chimeNow() {
+      if (this.phase !== 'swing' || this.chimes <= 0 || this.chime > 0) return false;
+      this.chimes--;
+      this.chime = 3;
+      // The current box was spawned before the window opened; retune it live.
+      this.speed *= .62;
+      this.tolerance *= 1.8;
+      this.dispatch('chime');
+      return true;
+    }
+    // Revive rebuild: shear the over-narrow slivers off the top so the next
+    // box starts from a winnable width. Level and score keep their history;
+    // only the physical stack shrinks. Returns the number of boxes shed.
+    rebuild() {
+      const floor = START_WIDTH * .55;
+      let removed = 0;
+      while (this.boxes.length > 1 && last(this.boxes).w < floor && removed < 6) {
+        const box = this.boxes.pop();
+        removed++;
+        this.level--;
+        if (!this.quiet.matches) this.bits.push({
+          x: box.x, y: -(this.boxes.length) * STEP, w: box.w,
+          i: box.i, kind: box.kind,
+          vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 45,
+          age: 0, life: 1.05
+        });
+      }
+      if (removed) {
+        this.rescue = 3;       // a short guard window on the rebuilt top
+        this.oldScroll = this.scroll;
+        this.oldCamera = this.camera;
+        this.scroll = Math.max(0, this.scroll - removed);
+        this.camera = last(this.boxes).x;
+      }
+      return removed;
     }
     // Average aim quality across landed boxes, 0..1. Used for the end-of-run grade.
     accuracy() {
